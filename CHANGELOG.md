@@ -44,4 +44,5 @@ Home Assistant integration. It works on your home network, or a VPN into it.
 
 ### Internal
 
+- **Home Assistant integration:** the manifest declares the quality scale tier (Platinum, by our own assessment of `quality_scale.yaml`), shown as a badge in the README; CI checks `quality_scale.yaml` against Home Assistant's current rules and fails if the declared tier stops matching them.
 - The license names the copyright holder as Elias Hunt (raetha).

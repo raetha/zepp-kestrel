@@ -78,7 +78,7 @@ Prefer a maintained library over our own code; write our own when nothing mainta
 
 ## The Home Assistant component and the quality scale
 
-We aim for the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) as we go, so the final compliance check finds little to change. `custom_components/kestrel/quality_scale.yaml` lists every rule as done, todo or exempt (with the reason); update it in the same change as the code. Rules that shape everyday code:
+We aim for the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) as we go, so the final compliance check finds little to change. `custom_components/kestrel/quality_scale.yaml` lists every rule as done, todo or exempt (with the reason); update it in the same change as the code. `manifest.json` declares the tier those statuses support as `quality_scale` (a standard manifest key, checked by hassfest), and the README's Quality Scale badge reads it from `main`. The tier is our own assessment: Home Assistant doesn't review custom integrations. `tools/check_quality_scale.py` (CI, `validate` job) fetches Home Assistant core's current rule list and fails when a rule is missing or retired, a `todo` or `exempt` rule has no comment, or the manifest declares a tier other than the highest one the rules support. Rules that shape everyday code:
 
 - State lives on the config entry (`entry.runtime_data`, typed `KestrelConfigEntry`), never in `hass.data`. The HTTP views find it with `hass.config_entries.async_loaded_entries(DOMAIN)`.
 - Each paired watch is a device (`identifiers={(DOMAIN, watch_id)}`); deleting it unpairs the watch (`async_remove_config_entry_device`), and setup removes devices of watches that are gone.
