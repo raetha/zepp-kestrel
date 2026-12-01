@@ -184,6 +184,8 @@ jobs:
       # hassfest only checks quality_scale.yaml for core integrations; this fails when Home
       # Assistant adds or retires a rule, or the manifest's tier stops matching the rules.
       - name: Quality scale rules and tier
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/check_quality_scale.py
 
       - name: HACS validation
