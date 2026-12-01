@@ -179,7 +179,7 @@ jobs:
           persist-credentials: false
 
       - name: hassfest
-        uses: home-assistant/actions/hassfest@86d4564712fa02543c808e3a693dd04f9d3f8361 # master, 2026-10
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master, 2026-10
 
       # hassfest only checks quality_scale.yaml for core integrations; this fails when Home
       # Assistant adds or retires a rule, or the manifest's tier stops matching the rules.
