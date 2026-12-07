@@ -39,5 +39,6 @@ The emulator sweep (docs/development.md → "Checking other watch models"; resul
 
 ## The phone side on an iPhone
 
-- **Does a preview's lifetime matter?** Build 85's preview (uploaded Oct 31, 21:06 New York time) passes its 48-hour `expiredTime` on Nov 2. Then open Kestrel: does the watch app still run, and does Home Assistant's Phone app version move to the installed build? If it catches up, shorten the lifetime for test builds (Zeus's packager hard-codes it); if the app stops running, leave it (`docs/development.md` → "The phone side doesn't update on an iPhone").
+- **Zepp's answer**: follow up on the report to Zepp (`docs/development.md` → "The phone side doesn't update on an iPhone"). If nothing comes of it and the phone side has to change, set up the spare DEV app ID described there.
+- **The Bluetooth route**: a watch → ESP32 → Home Assistant bridge with no phone (same section). Only worth it if the phone side keeps getting in the way.
 - **Store installs**: at the first release, check that updating from the store replaces the phone side (Phone app version after an update).

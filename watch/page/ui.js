@@ -13,7 +13,7 @@ import { getDeviceInfo } from '@zos/device'
 import { onKey, offKey, onGesture, offGesture, KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK, KEY_EVENT_PRESS, KEY_EVENT_RELEASE } from '@zos/interaction'
 import { back } from '@zos/router'
 import { note, noteOnce, noteBuilds, appVersion, safe } from './trail.js'
-import { BUILD } from '../lib/version.js'
+import { BUILD, RELAY_NEEDED, relayOf } from '../lib/version.js'
 import { METHOD, RELAYED } from '../lib/protocol.js'
 import { HaApi, relayable } from '../lib/ha-api.js'
 
@@ -156,17 +156,20 @@ export function phoneMismatch(r) {
 }
 
 /**
- * Compare the side service's build (in its status reply) with the watch's. Notes
- * a difference in the trail as an error, once per run, so the trail reaches Home
- * Assistant (diagnostics) with what happened before it, even without detailed
- * diagnostics. -> the phone's build when it differs, else null
+ * Check the side service's relay protocol (in its status reply) against what this
+ * watch build needs (lib/version.js). A different build alone is normal on an
+ * iPhone and only recorded (noteBuilds, sent with trails); a phone side too old
+ * for the watch is noted in the trail as an error, once per run, so it reaches
+ * Home Assistant (diagnostics) even without detailed diagnostics.
+ * -> the phone's build when its protocol is too old, else null
  */
-export function phoneBuildDiffers(st) {
+export function phoneTooOld(st) {
   if (!st || st.error || st.offline) return null
   const phone = st.build || 'unknown'
   noteBuilds(appVersion() || BUILD, phone)
-  if (phone === BUILD) return null
-  noteOnce('phone-build', 'error', { where: 'phone', error: 'different build', watch: BUILD, phone })
+  const relay = relayOf(st)
+  if (relay >= RELAY_NEEDED) return null
+  noteOnce('phone-relay', 'error', { where: 'phone', error: 'relay protocol too old', watch: BUILD, phone, relay, needed: RELAY_NEEDED })
   return phone
 }
 

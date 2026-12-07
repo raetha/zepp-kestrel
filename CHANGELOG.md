@@ -27,6 +27,7 @@ Home Assistant integration. It works on your home network, or a VPN into it.
 - **Screen and battery:** Kestrel's screens stay on 30 s without a touch (adjustable), Point keeps the screen on only while your arm is held out (turning the watch face away to point no longer switches the screen off), and Point can reopen when you raise your wrist. Open on Point makes Kestrel's shortcut go straight to pointing.
 - **Diagnostics for tuning:** with Detailed diagnostics on in Home Assistant (it turns itself off after a week), the watch sends aim traces and room scans to your own Home Assistant to help improve pointing. Nothing extra is measured or sent with it off.
 - **Probes:** measurements of the watch's sensors, gestures, compass, Bluetooth and latency, for checking a new watch model.
+- **Phone part check:** the phone part in the Zepp app only passes on the requests the watch builds, so an older one keeps working (on an iPhone the Zepp app keeps the first one it installed). The watch says "phone part too old" only when it needs something the phone part can't do; then reinstall the Zepp app, then Kestrel.
 - Supported watches: Zepp OS 4 watches with a compass, round and square (the README lists the models). Watches still on Zepp OS 3.x firmware crash running the app and aren't supported.
 
 **Home Assistant integration**

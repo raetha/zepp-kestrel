@@ -3,7 +3,9 @@
 // small: it finds Home Assistant, pairs, keeps the watch's token, and relays the
 // requests the watch builds (METHOD.RELAY, lib/ha-api.js) to Kestrel's endpoints. The
 // iPhone Zepp app keeps the first phone side it installed (docs/development.md), so
-// new features belong on the watch and in Home Assistant, not here.
+// new features belong on the watch and in Home Assistant, not here. A change here
+// that the watch relies on raises RELAY in lib/version.js, and testing it on an
+// iPhone needs the Zepp app reinstalled (docs/development.md).
 //
 // The service object expects what BaseSideService gives it: this.settings (settings
 // storage, shared with the settings page) and this.fetch (ZML's network request).
@@ -11,7 +13,7 @@
 import { METHOD } from './protocol.js'
 import { HaApi, relayable } from './ha-api.js'
 import { HaClient } from './ha-client.js'
-import { BUILD } from './version.js'
+import { BUILD, RELAY } from './version.js'
 
 const LOG_KEY = 'probeLog'
 const LOG_MAX = 40
@@ -56,6 +58,7 @@ export function sideService() {
       // the settings page shows which build of this part is really running (it has lagged installs)
       try {
         this.settings.setItem('kestrel.sideBuild', BUILD)
+        this.settings.setItem('kestrel.sideRelay', String(RELAY))
       } catch (e) {
         // the page then says the build wasn't reported
       }
@@ -70,8 +73,9 @@ export function sideService() {
             return { t: Date.now() }
 
           case METHOD.STATUS:
-            // build: this side service's, so the watch can tell a mismatch (lib/version.js)
-            return { ...this.ha.status(), build: BUILD }
+            // build: this side service's; relay: the protocol it offers, which is what
+            // the watch checks (lib/version.js)
+            return { ...this.ha.status(), build: BUILD, relay: RELAY }
           case METHOD.DISCOVER:
             return { found: await this.ha.discover(p.address ? [p.address] : []) }
           case METHOD.PAIR_START:

@@ -9,12 +9,13 @@
 // take CSS-like `style` objects. Its Select shows no value in the field, and hands
 // the choice back as text, JSON text or { value }: see choice() and picked().
 
-import { BUILD } from '../lib/version.js'
+import { BUILD, RELAY } from '../lib/version.js'
 
 const SETTINGS_KEY = 'kestrel.settings'
 const EDIT_KEY = 'kestrel.settingsEdit'
 const EDIT_RESULT_KEY = 'kestrel.settingsResult'
 const SIDE_BUILD_KEY = 'kestrel.sideBuild' // written by the side service when it starts
+const SIDE_RELAY_KEY = 'kestrel.sideRelay' // its relay protocol (lib/version.js); unset before Dec 2026 = 1
 
 const GESTURES = [
   { name: 'Wrist flick', value: 'flick' },
@@ -153,19 +154,22 @@ function choice({ label, options, value, unit = '', numeric = false, onChange })
 const toggle = (label, value, onChange) => Toggle({ label, labelStyle: S.label, value: !!value, onChange })
 
 // ---------------------------------------------------------------- sections
-/** Which builds run here: this page (installed with the phone side) and the side service actually running. */
+/**
+ * Which phone part runs here: this page (installed with the phone side) and the side
+ * service actually running. On an iPhone the Zepp app keeps the first phone part it
+ * installed, so its build often differs from the watch's: that's fine as long as its
+ * relay protocol is new enough, which the watch checks and reports itself.
+ */
 function builds(s) {
   const side = s.getItem(SIDE_BUILD_KEY)
-  const same = side === BUILD
+  const relay = Number(s.getItem(SIDE_RELAY_KEY)) || 1
   return card('Version', [
-    text(S.body, `Kestrel ${BUILD} (this settings page and the phone part)`),
+    text(S.body, `Kestrel ${BUILD} (this settings page), relay protocol ${RELAY}`),
     text(
-      S.status(same),
-      same
-        ? `The phone part running now is the same build.`
-        : side
-          ? `The phone part running now is ${side}. The Zepp app keeps the first one it installed: reinstall the Zepp app, then install Kestrel again, to run ${BUILD}.`
-          : `The phone part hasn't reported its build yet: open Kestrel on the watch.`,
+      S.status(!!side),
+      side
+        ? `The phone part running now is ${side}, relay protocol ${relay}. The Zepp app keeps the first phone part it installed, so this can be older than the watch app: that's expected, and the watch says so if it ever needs a newer one.`
+        : `The phone part hasn't reported its build yet: open Kestrel on the watch.`,
     ),
   ])
 }

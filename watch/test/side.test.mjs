@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { sideService } from '../lib/side.js'
 import { METHOD } from '../lib/protocol.js'
 import { RELAY_MAX_BODY } from '../lib/ha-api.js'
-import { BUILD } from '../lib/version.js'
+import { BUILD, RELAY } from '../lib/version.js'
 
 const HA = 'http://192.168.1.20'
 
@@ -39,13 +39,14 @@ function start({ paired = true, routes = {} } = {}) {
   return { svc, settings, sent, call }
 }
 
-test('the phone side reports its build and pairing', async () => {
+test('the phone side reports its build, relay protocol and pairing', async () => {
   const { settings, call } = start()
-  assert.equal(settings.m['kestrel.sideBuild'], BUILD) // the settings page's Version card reads it
-  assert.deepEqual(await call(METHOD.STATUS), { paired: true, haName: 'Home', url: HA, build: BUILD })
+  assert.equal(settings.m['kestrel.sideBuild'], BUILD) // the settings page's Version card reads them
+  assert.equal(settings.m['kestrel.sideRelay'], String(RELAY))
+  assert.deepEqual(await call(METHOD.STATUS), { paired: true, haName: 'Home', url: HA, build: BUILD, relay: RELAY })
   assert.ok((await call(METHOD.PING)).t > 0)
   const unpaired = start({ paired: false })
-  assert.deepEqual(await unpaired.call(METHOD.STATUS), { paired: false, build: BUILD })
+  assert.deepEqual(await unpaired.call(METHOD.STATUS), { paired: false, build: BUILD, relay: RELAY })
 })
 
 test('relays the watch’s requests to Kestrel’s endpoints, with the token and its build', async () => {

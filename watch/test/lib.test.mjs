@@ -54,9 +54,17 @@ test('tiltBetween: degrees between two gravity directions', async () => {
 })
 
 import { readFileSync } from 'node:fs'
-import { BUILD } from '../lib/version.js'
+import { BUILD, RELAY, RELAY_NEEDED, relayOf } from '../lib/version.js'
 
 test('lib/version.js matches app.json (both halves of the app report it)', () => {
   const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'))
   assert.equal(BUILD, app.app.version.name)
+})
+
+test('relay protocol: a phone side that reports none is protocol 1, and this build offers what it needs', () => {
+  assert.equal(relayOf({ build: '0.1.0-dev.85' }), 1) // phone sides from before the number existed
+  assert.equal(relayOf({ build: 'x', relay: 3 }), 3)
+  assert.equal(relayOf(null), 1)
+  assert.equal(relayOf({ relay: '2' }), 1) // only a whole number counts
+  assert.ok(Number.isInteger(RELAY) && RELAY >= RELAY_NEEDED && RELAY_NEEDED >= 1)
 })

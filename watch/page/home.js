@@ -4,7 +4,7 @@
 import { BasePage } from '@zeppos/zml/base-page'
 import { tracked, previousRuns, forgetPreviousRuns, noteLaunch, appVersion, builds } from './trail.js'
 import { push } from '@zos/router'
-import { text, setText, setLabel, button, clear, ask, phoneMismatch, phoneBuildDiffers, PHONE_MISMATCH, COLOR, SIZE } from './ui.js'
+import { text, setText, setLabel, button, clear, ask, phoneMismatch, phoneTooOld, PHONE_MISMATCH, COLOR, SIZE } from './ui.js'
 import { METHOD } from '../lib/protocol.js'
 import { targets, paintedDevices, settings } from './store.js'
 import { sync, firstSyncOfRun, firstOpenOfRun } from './sync.js'
@@ -61,15 +61,16 @@ Page(
           add(text({ x: 50, y: 150, w: 380, h: 240, size: SIZE.small, value: PHONE_MISMATCH }))
           return
         }
-        // both halves talk, but are different builds: say so, keep working (noted in the trail)
-        const other = phoneBuildDiffers(st)
+        // both halves talk; a different phone-side build is normal on an iPhone (only noted),
+        // but one too old for this watch build is said here and noted in the trail as an error
+        const old = phoneTooOld(st)
         if (st.offline) {
           setText(this.statusW, 'Phone not reachable')
         } else if (!st.paired) {
           setText(this.statusW, 'Not connected to Home Assistant')
         } else {
           const painted = paintedDevices().length
-          setText(this.statusW, other ? `${st.haName} · phone runs ${other}` : `${st.haName} · ${painted} painted`)
+          setText(this.statusW, old ? `${st.haName} · phone part too old` : `${st.haName} · ${painted} painted`)
         }
 
         if (!st.paired && !st.offline) {
