@@ -39,6 +39,6 @@ The emulator sweep (docs/development.md → "Checking other watch models"; resul
 
 ## The phone side on an iPhone
 
-- **Zepp's answer**: follow up on the report to Zepp (`docs/development.md` → "The phone side doesn't update on an iPhone"). If nothing comes of it and the phone side has to change, set up the spare DEV app ID described there.
+- **Zepp's answer**: follow up on the report to Zepp ([zeppos-samples#91](https://github.com/zepp-health/zeppos-samples/issues/91); `docs/development.md` → "The phone side doesn't update on an iPhone"). If nothing comes of it and the phone side has to change, set up the spare DEV app ID described there.
 - **The Bluetooth route**: a watch → ESP32 → Home Assistant bridge with no phone (same section). Only worth it if the phone side keeps getting in the way.
 - **Store installs**: at the first release, check that updating from the store replaces the phone side (Phone app version after an update).
