@@ -2,4 +2,4 @@
 # release carries the version of the Home Assistant release it pins.
 pytest-homeassistant==2026.12.4
 pytest-cov==7.1.0
-mypy==2.4.0
+mypy==2.5.0
