@@ -33,7 +33,8 @@ import { batteryLevel, stepCount } from './sensors.js'
 import { screenMs } from './screen.js'
 import { setWakeUpRelaunch, setPageBrightTime, resetPageBrightTime, pauseDropWristScreenOff, resetDropWristScreenOff } from '@zos/display'
 import { event as uiEvent } from '@zos/ui'
-import { text, setText, button, clear, rect, setColor, setTextColor, fit, ask, listenKeys, tickRing, COLOR, SIZE } from './ui.js'
+import { text, setText, button, clear, rect, setColor, setTextColor, ask, listenKeys, tickRing, COLOR, SIZE } from './ui.js'
+import { fit } from '../lib/label.js'
 import { Circling } from '../lib/circling.js'
 import { startAim } from './aim.js'
 import { paintedDevices, paints, setPaint, gesture, settings, rooms, setRoom } from './store.js'
@@ -547,7 +548,7 @@ Page(
             } else {
               haptics.failed()
               this.flash('failed')
-              setText(this.resultW, fit((r && r.error) || 'Failed', 40))
+              setText(this.resultW, fit((r && r.error) || 'Failed', 40, 0))
             }
             this.record(id, ctx, r, Date.now() - t0)
           })

@@ -20,6 +20,43 @@ The steps are the `repo-review` skill's; this list adds what's particular to Kes
 10. **Leftovers and docs:** finished experiments, compatibility with builds nobody runs any more (none before the first release), unused code (CodeQL's "unused" findings), stale comments and docs (`CLAUDE.md`, `docs/`, README, `PRIVACY.md`, the store listing).
 11. **Record it:** a dated section below naming every step with its outcome, and changelog lines for anything users notice.
 
+## 2026-12-31: full review
+
+Everything in the repository on `dev` at 1a6d595, against the whole `repo-review` checklist. Released: nothing yet (`DRAFT` stays).
+
+1. **Pull requests and versions: done, one update held.** Everything is current except ZML (0.0.43, newest 0.0.50) and the Zeus CLI (1.9.3, newest 1.10.3), held for the reasons and figures in `docs/backlog.md` → "Zepp's libraries and tools"; pull request 18 (ZML) stays open for that decision. Hassfest's pin moved to the current commit (the only change there is another action). zepp-devkit stays at its newest release, 0.2.0.
+2. **Security: fixed.** CodeQL 2.27.7 (security-and-quality; actions, javascript, python): nothing in security; unused imports and variables in tests removed; the settings page's `Text(...)` calls still look like the DOM's. `npm audit`: none. `pip-audit`: pillow 13.0.0 (CVE-2026-137940, Dependabot alert 42) has no fixed release, is used only to draw store images and QR codes, and the affected ImageMath isn't used; the Home Assistant test package pins an affected orjson (test-only). Requests whose body isn't a JSON object are refused instead of failing with an error 500. Third-party licences are now listed (`THIRD-PARTY-NOTICES.md`). Code scanning alert titles on GitHub couldn't be read.
+3. **Correctness: fixed**, each with a test:
+   - A removed watch's setup, kept 30 days, was left out of the file by the next status save, so it was gone after a restart.
+   - A device slower than the phone's 2.5 s made the watch show a failure although the command ran, and the phone's retry was answered as done without knowing. Slow commands are answered as sent and carry on; a retry gets the command's real result.
+   - On the watch, a setting, paint or room changed again while its save was on the way was overwritten or stayed unsent. Learned spots counted as painted and could push painted ones out. Answers arriving after a page closed could draw on the next page. Any pairing error read "Wrong code". Closing a calibration left its sensors running.
+   - Home Assistant 2026.1, the minimum `hacs.json` named, can't pair a watch; neither can 2026.7. It's 2026.8 now (the whole suite passes on 2026.8.1 and 2026.12.4).
+   - CI on `dev`: the scheduled runs of Dec 21 and 26 failed in the Home Assistant tests (a Bluetooth library moved), so the preview QR code lapsed until Dec 31. The guides now say to check CI after each push and to look at the scheduled runs.
+4. **Tests and tooling: fixed.** Shared helpers in `ha/tests/common.py`; tests for the workflows' rules and for `quality_scale.yaml` being valid YAML (it wasn't, and the checker didn't notice); the emulator check on GitHub.
+5. **Performance: measured, one fix.** A large home (1000 devices, full paints, 500 probe results), on a cloud computer with a test Home Assistant:
+
+   | What | Time | Size |
+   | --- | --- | --- |
+   | Device list | 3.5 ms | |
+   | Full sync | 9.9 ms | 207.8 kB |
+   | Sync with nothing changed | 7.2 ms | 126 bytes, plus about 207 of headers |
+   | Status update | 1.9 ms | |
+   | Paint map | 4.2 ms | 131 kB |
+   | 500 probe results | 58 ms | |
+   | Loading a full probe store | 26 ms | |
+   | Diagnostics download | 329 ms, on the event loop | |
+
+   The diagnostics work now runs off the event loop. Watch packages are about 196 kB per screen. Battery per hour of pointing needs diagnostics from the real watch.
+6. **Quality scale: done.** All 54 rules still done or exempt (Platinum). No deprecated Home Assistant API is used, through the December posts on the contributors' blog. The manifest gained `categories` and `connectivity`. No file access on the event loop. Entity model: one point to decide (`matches_watch`, in the backlog).
+7. **Upstream: done.** Home Assistant 2026.12 (current) and its announced changes; Zepp's documentation (API 5.0 adds a list view and storage helpers, not needed); the report to Zepp about the phone part has no answer yet.
+8. **Translations: English only, needs a decision.** What a translation would take is in the backlog.
+9. **Documentation: fixed.** README (one badge row, Marketplace steps, minimum Home Assistant, which VPNs work, the phone part's build, the settings page, logging), `PRIVACY.md`, the store listing's licences, `docs/`, `CLAUDE.md`, and the changelog's first section as a first-release announcement. `CONTRIBUTING.md` is new.
+10. **Leftovers: removed.** Unused code (`Dedupe`, a "saved on the phone only" message, imports), history in comments, layout notes for folders that are gone.
+11. **Design: fine as is.** `page/point.js` (780 lines) is the largest file, but its parts share one state machine; the maths is already in `watch/lib/`. Ideas are in the backlog.
+12. **As users run it: fixed.** Every screen on the emulator (Balance 2 image) with a normal home, with 1000 devices, 24 rooms and long names, and without a phone, and the Bip 6's square 390×450 screen: no errors in the firmware's log. With long names, devices whose names start alike were all cut to the same text, and Home Assistant's name and address could run onto the first button; names are now cut in the middle, and both lines are kept short. The README's and store's pictures still show the app as it is. *Accessibility:* no checker exists for Zepp OS. By hand: text contrast is at least 3.7:1 (white on the orange button, large text) and mostly far above, every state on Point is told in words as well as colour, painted devices are marked with a dot, and the main actions work from the select button. Zepp OS has no screen reader to try. The settings page (in the Zepp app) and the real watch can only be checked by the owner.
+13. **`repo-workflow`: fixed, two points to decide.** Brought in line: badges, CONTRIBUTING, Markdown on one line per paragraph, workflow test, sync-dev after a dated release branch, test builds deleted at a release, the newer rules in `CLAUDE.md`. To decide: test builds numbered by workflow run (the same number is the watch app's version code, which has to keep rising), and published on every push to `dev`, documentation-only ones included. `dev` stays the default branch until the first release. Settings read through the API are as the skill asks.
+14. **Before a release:** not a release review.
+
 ## 2026-11-01: review after the test-install experiments
 
 - **GitHub security alerts.** The repository's alerts aren't readable from a session, so CodeQL 2.23.3 ran locally over the tracked files (actions, javascript, python; security-and-quality suites). Fixed: an "incomplete URL substring sanitization" pair in a test (`m1.test.mjs`, now an exact comparison) and an unused import. Left: the emulator tool sends a local file to the local emulator (now `zepp-devkit emu`, by design), and the settings page's `Text(...)` calls look like the DOM's `Text` to CodeQL. `npm audit`: no vulnerabilities; `pip-audit` on `tools/requirements.txt`: none. The HA test harness pins an older Pillow and uv inside Home Assistant core (test-only, never shipped).

@@ -7,6 +7,7 @@ import { tracked } from './trail.js'
 import { push, back } from '@zos/router'
 import { text, setText, setLabel, button, ask, listenKeys, COLOR, SIZE } from './ui.js'
 import { METHOD } from '../lib/protocol.js'
+import { fit } from '../lib/label.js'
 import { gesture, rooms, settings, setSetting } from './store.js'
 import { syncSoon } from './sync.js'
 import { SCREEN_STEPS, holdScreen } from './screen.js'
@@ -29,7 +30,7 @@ Page(
         // the address the phone reaches Home Assistant at (the last one that answered)
         this.statusW = text({ x: 70, y: 76, w: 340, h: 58, size: SIZE.small, color: COLOR.quiet, value: '' })
         ask(this, METHOD.STATUS, undefined, 5000)
-          .then((st) => this.alive && st && st.url && setText(this.statusW, st.url.replace(/^http:\/\//, '')))
+          .then((st) => this.alive && st && st.url && setText(this.statusW, fit(st.url.replace(/^http:\/\//, ''), 26)))
           .catch(() => null)
         const btn = (i, label, onClick) => button({ x: 110, w: 260, y: 126 + i * 46, h: 42, size: SIZE.small, label, onClick })
         btn(0, `Gesture: ${g.enabled ? g.kind : 'off'}`, () => push({ url: 'page/gesture' }))
