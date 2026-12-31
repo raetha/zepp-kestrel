@@ -119,7 +119,7 @@ async def test_empty_thresholds_forget_the_current_gestures_calibration(hass, se
 
 
 async def test_devices_for_watches_narrow_what_they_can_use(hass, setup_entry, hass_client_no_auth):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from homeassistant.helpers import device_registry as dr, entity_registry as er
 

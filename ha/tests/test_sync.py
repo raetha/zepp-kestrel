@@ -2,7 +2,7 @@
 
 from http import HTTPStatus
 
-from pytest_homeassistant_custom_component.common import async_mock_service
+from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.helpers import area_registry as ar
 

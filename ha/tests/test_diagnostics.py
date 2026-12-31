@@ -7,7 +7,7 @@ from freezegun.api import FrozenDateTimeFactory
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_capture_events
+from pytest_homeassistant.common import async_capture_events
 
 from custom_components.kestrel.const import DOMAIN, EVENT_PROBE, PROBES_MAX_AGE, TOKEN_HEADER
 from custom_components.kestrel.diagnostics import async_get_config_entry_diagnostics, async_get_device_diagnostics

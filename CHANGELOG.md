@@ -45,6 +45,7 @@ Home Assistant integration. It works on your home network, or a VPN into it.
 
 ### Internal
 
+- **Home Assistant integration:** the tests run with Home Assistant's own `pytest-homeassistant` package, on Home Assistant 2026.12 (2026.10 until now, where a Bluetooth library update had broken them).
 - **Home Assistant integration:** the quality scale check reads Home Assistant's rule list through GitHub's API with the workflow's token in CI, and retries a rate-limited or failed download twice (after 15 and 60 seconds) before failing.
 - **Home Assistant integration:** the manifest declares the quality scale tier (Platinum, by our own assessment of `quality_scale.yaml`), shown as a badge in the README; CI checks `quality_scale.yaml` against Home Assistant's current rules and fails if the declared tier stops matching them.
 - The license names the copyright holder as Elias Hunt (raetha).
