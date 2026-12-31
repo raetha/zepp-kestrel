@@ -7,7 +7,11 @@ on whatever the emulator's wandering compass says. Never commit watch-store/.
 
   python3 tools/store/make_demo.py
   zepp-devkit emu install watch-store     # then open it and take shots (docs/store.md)
+
+With --extremes, the devices and rooms are many and long-named instead, to see what a
+full house does to each screen (tools/emu_check.sh).
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -52,6 +56,16 @@ function demoReply(method) {{
   return {{ ok: true }}
 }}
 """
+if "--extremes" in sys.argv:
+    LONG = "Upstairs hallway ceiling light over the linen cupboard"
+    areas = [{"id": f"area_{i}", "name": f"{name} {i}"} for i, name in enumerate(["Upstairs guest bathroom and laundry", "Study"] * 12)]
+    targets = [
+        {"id": f"light.l{i}", "name": f"{LONG} {i}" if i % 2 else f"Lamp {i}", "area_id": f"area_{i % 24 if i > 60 else 0}", "dimmable": True}
+        for i in range(1000)
+    ]
+    sync = {"watch_id": "demo", "targets_hash": "demo", "paints_rev": 1, "rooms_rev": 0, "settings_rev": 0, "room": {"id": "area_0", "name": areas[0]["name"]}, "areas": areas, "targets": targets,
+            "paints": {"light.l1": [{"heading": 0, "headingSpread": 170, "pitch": 0, "pitchSpread": 80, "n": 60}]}}
+    FAKE = f"\nconst DEMO_SYNC = {json.dumps(sync)}\n" + FAKE[FAKE.index("function demoReply"):].replace("haName: 'Home', url: 'http://homeassistant.local'", "haName: 'The Old Farmhouse by the Mill Pond', url: 'http://homeassistant.local.home.arpa:8123'")
 ui = DST / "page/ui.js"
 s = ui.read_text()
 old = "export function ask(page, method, params, timeout = 6000) {\n"

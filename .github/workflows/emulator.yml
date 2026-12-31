@@ -1,0 +1,88 @@
+# Runs the watch app on Zepp's emulator (the real Zepp OS firmware) and prints its screens
+# and the firmware's errors in the job log (docs/development.md -> "The emulator on GitHub").
+# By hand only: it's for reviews, and for sessions that can't reach Zepp's servers.
+name: Emulator check
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Also sweep one other watch model (its name in Zepp's emulator list, such as: Amazfit Bip 6)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_OPTIONS: --no-deprecation
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libvte-2.91-0 libaio1t64 libsdl2-2.0-0 xvfb xdotool
+          pip install -r tools/requirements.txt
+          npm ci
+          npm install -g @zeppos/zeus-cli@1.9.3
+
+      - name: Walk the screens
+        run: bash tools/emu_check.sh
+
+  model:
+    if: inputs.model != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libvte-2.91-0 libaio1t64 libsdl2-2.0-0 xvfb xdotool
+          pip install -r tools/requirements.txt
+          npm ci
+          npm install -g @zeppos/zeus-cli@1.9.3
+
+      - name: Sweep the model and print its screens
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          zepp-devkit emu setup
+          python3 tools/compat/make_variant.py
+          (cd watch-compat && zeus build)
+          node tools/compat/sweep.mjs "$MODEL"
+          cat tools/compat/out/results.json
+          for shot in tools/compat/out/*.png; do echo "SHOT $(basename "$shot" .png) $(base64 -w0 "$shot")"; done
+          python3 -c "import json, sys; sys.exit(any(r['status'] != 'ran' for r in json.load(open('tools/compat/out/results.json')).values()))"
