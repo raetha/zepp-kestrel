@@ -190,25 +190,46 @@ Repository settings (owner, one time):
 `.github/workflows/build.yml`:
 
 - **Every push and pull request:** `zepp-devkit release-plan` (fails if the three version files disagree or, once `DRAFT` is gone, if the changelog has no section for the release: `[Unreleased]` is enough on `dev`, `main` and pull requests into it need `## [X.Y.Z]`), `npm test`, a Zeus build of the watch app, the HA component's tests with at least 95% coverage (`ha-tests`, Python 3.14; `test_workflows.py` there checks the workflows' own rules), and `validate`: Home Assistant's hassfest and the HACS repository checks.
-- **On `main`, when the `X.Y.Z` tag doesn't exist yet:** creates the tag and a GitHub release, with notes from the changelog plus install instructions (`tools/release_notes.py`). The integration's dev pre-releases (each push to `dev`) carry the changelog's `[Unreleased]` section.
+- **On `main`, when the `X.Y.Z` tag doesn't exist yet:** creates the tag and a GitHub release, with notes from the changelog plus install instructions (`tools/release_notes.py`). The integration's dev pre-releases carry the changelog's `[Unreleased]` section.
 - **`CI passed`:** a gate job that passes only when every check above did; it's the one status check the `main` ruleset requires, so jobs can change without touching the ruleset. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git.
-- **Every push to `main` or `dev`, and every 5 days (schedule):** builds the DEV test build from the tip of `dev` and redeploys the Pages site. The schedule runs the default branch's copy of the workflow (`dev` here) and exists to keep the preview QR code valid (`preview-check` fails the run if the upload didn't happen). The public install page only ever offers released versions.
+- **On `dev` and `main`, and every 3 days (schedule):** publishes the test builds that are due, from the tip of `dev`, and redeploys the Pages site with the watch app's ("Test builds" below). The public install page only ever offers released versions.
 
 ### The integration's releases and HACS
 
 HACS installs the integration from `kestrel.zip` (`hacs.json`: `zip_release`), which `tools/package_ha.py` builds with the integration's files at the zip's root (HACS extracts it into `custom_components/kestrel/`). HACS's download count is that asset's.
 
 - HACS treats the newest non-pre-release as the integration's latest version; every release carries `kestrel.zip` built from that commit.
-- Each push to `dev` publishes a `<version>-dev.<run>` pre-release (the next patch once the current version is tagged) with `kestrel.zip`, its `manifest.json` stamped with that version so Home Assistant and diagnostics show it. HACS offers it once Kestrel's **Pre-release** switch entity (on its device page in the Marketplace or HACS, disabled by default) is enabled and on.
+- A push to `dev` that changes the integration publishes a `<version>-dev.<n>` pre-release ("Test builds" below) with `kestrel.zip`, its `manifest.json` stamped with that version so Home Assistant and diagnostics show it. HACS offers it once Kestrel's **Pre-release** switch entity (on its device page in the Marketplace or HACS, disabled by default) is enabled and on.
 
 ### Test builds
 
-Every push to `dev` (or `main`) publishes a test build on an unlisted page: **https://raetha.github.io/zepp-kestrel/dev/** (not linked from the main site, `noindex`, blocked in `robots.txt`).
+The watch app's test build is on an unlisted page: **https://raetha.github.io/zepp-kestrel/dev/** (not linked from the main site, `noindex`, blocked in `robots.txt`). The integration's is a GitHub pre-release that HACS offers. `tools/test_build.py` decides what each CI run publishes (tests: `ha/tests/test_test_build.py`):
 
-- `tools/make_dev_variant.py` copies `watch/` to `watch-dev/` (ignored by git) as "Kestrel DEV": its own app ID (1134161, registered in Zepp's developer console), the version `<X.Y.Z>-dev.<run number>` (the run number is also the version code, so each build is newer), and that build stamped into `lib/version.js`.
+| Run | Watch app | Integration |
+| --- | --- | --- |
+| Push to `dev` | Only if the watch app (or a library bundled into it) changed | Only if it changed |
+| Every 3 days, or by hand | Always: a fresh QR code, under the same name if nothing changed | Only if it changed and isn't out yet |
+| Push to `main` | Always, from the tip of `dev`, with the install page | Never (a release publishes its own) |
+
+**There is always a watch test build to install** (the owner's rule, Dec 31, 2026). Zepp's preview codes stop working 7 days after the upload, so without a refresh a quiet week would leave nobody able to install Kestrel. That holds at least until Kestrel is in Zepp's store and people can go back to a released build there. What keeps it so:
+
+- The schedule uploads the same code again every 3 days. Runs often start hours late, so that leaves room for one to fail before the code expires.
+- A refresh doesn't wait for the integration's tests: in December 2026 a change in Home Assistant broke those, and the code lapsed. The run still fails, so it's noticed.
+- A refresh whose upload fails leaves the page alone while its code still works, and the run fails (`preview-check`), so GitHub emails the owner. The usual cause is an expired Zepp login.
+- Under the preview code, folded away, the page has our own `.zpk` package's QR code. It never expires, but gets no Settings page.
+- GitHub pauses a public repository's schedules after 60 days without activity. Any commit in that time prevents it. Once paused, open Actions → Build and publish, choose Enable workflow, then Run workflow.
+
+The integration's builds never expire, so nothing refreshes them, and its users aren't offered an update that changes nothing.
+
+**Versions** are `<X.Y.Z>-dev.<n>`: X.Y.Z is the expected next version (the next patch while `dev` still holds a released one), and n counts test builds, one count for both parts. A change to only one part leaves the other at its older number, so the two often differ; neither compares itself with the other. A refresh keeps the name. The watch's version code is the workflow's run number, since Zepp needs it to rise with every upload. The page's `dev/builds.json` holds the watch app's last build, for the next run to compare with; the integration's is its newest tag.
+
+**When `main` is the default branch,** the schedule runs `main`'s copy of the workflow and of `tools/test_build.py`, on `dev`'s watch app. A change to how that workflow calls `tools/make_dev_variant.py` or zepp-devkit then needs to reach `main` too (a pull request with no release) before `dev` depends on it, or the refresh fails.
+
+
+- `tools/make_dev_variant.py` copies `watch/` to `watch-dev/` (ignored by git) as "Kestrel DEV": its own app ID (1134161, registered in Zepp's developer console), the test build's version, and that version stamped into `lib/version.js`.
 - It installs **next to** the released app and pairs separately.
 - Test builds are made for the watches in `TEST_WATCHES` (`build.yml`: the Balance 3 and 3 Ti, `zeus build -s -t`); releases build every watch.
-- **Install:** the page shows a Zepp preview QR code (below). In the Zepp app: Profile → your watch → Developer Mode → + → Scan. Each push makes a new one, and a scheduled run every 5 days makes a fresh one before the last expires (7 days), so there's always one to install. A scheduled run whose upload fails (an expired Zepp login) fails, and GitHub emails the owner. Without the preview secrets, or if the upload failed, the page falls back to our own `.zpk` packages (one QR code per screen, `zepp-devkit packages`), which install the watch app but get no Settings page.
+- **Install:** the page shows a Zepp preview QR code (below). In the Zepp app: Profile → your watch → Developer Mode → + → Scan. Without the preview secrets, or if a new build's upload failed, the page falls back to our own `.zpk` packages (one QR code per screen, `zepp-devkit packages`), which install the watch app but get no Settings page.
 - Older test builds used other app IDs (a made-up 2132466 before Oct 31, 2026, and for an October experiment the release ID 1132466, shown as "Kestrel"). Each is a separate app with its own storage and pairing that no longer updates: delete it from the watch.
 
 ### The phone side doesn't update on an iPhone

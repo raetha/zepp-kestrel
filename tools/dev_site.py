@@ -7,7 +7,7 @@ zepp-devkit packages, a package per screen and chip with packages.json (one QR c
 chosen by watch model: tools/model_picker.py). Writes site/dev/index.html. The page is not linked from the main site and is marked noindex;
 its QR code never changes, so you can bookmark the page.
 
-  python3 tools/dev_site.py site <short-sha> <build-number>
+  python3 tools/dev_site.py site <short-sha> <version>
 
 Adapted from raetha/zepp-watch-faces.
 """
@@ -48,22 +48,27 @@ The QR code never changes; it always installs the newest build.</p>
 <img class="qr" src="watch/install-qr.png" alt="QR code for the Kestrel test build">'''
     if (w / "preview-qr.png").exists():
         # Zepp's preview service (zepp-devkit's preview action, with the ZEPP_* secrets): the sanctioned way
-        # to install a test build, and the only one that gets the Settings page. Our own .zpk codes
-        # aren't shown then: they never did, and they left the Zepp app running an old phone side.
+        # to install a test build, and the only one that gets the Settings page. Its codes stop working
+        # after 7 days, and ours never do, so ours are there under it, folded away, for when no refresh
+        # got through (an expired Zepp login, a schedule GitHub paused).
         expires = (w / "preview-expires.txt").read_text().strip()
         primary = f'''<p class="note">Balance 3 and 3 Ti. In the Zepp app: Profile → your watch → Developer Mode → + → Scan.
-Installs Kestrel DEV with its Settings page (Developer Mode → Kestrel DEV → Settings). Expires {html.escape(expires)};
-each push to dev makes a new code.</p>
+Installs Kestrel DEV with its Settings page (Developer Mode → Kestrel DEV → Settings). Works until {html.escape(expires)};
+a new code comes every few days, before that.</p>
 <img class="qr" src="watch/preview-qr.png" alt="QR code for the Kestrel test build">
 <p class="note">The iPhone Zepp app keeps running the phone part of the first build it installed, through later
 installs (even after deleting the app): check Home Assistant's "Phone app version", and reinstall the Zepp app
-if the phone part matters for a test.</p>'''
+if the phone part matters for a test.</p>
+<details><summary>Has the code above stopped working?</summary>
+<p class="note">Use this one instead. It doesn't expire and installs the same watch app, but without the Settings page
+in the Zepp app: use Home Assistant or the watch for settings.</p>
+{primary}</details>'''
     else:
         # no preview upload (a fork without the ZEPP_* secrets, or a failed upload): our own packages
         primary = '''<p class="note">No Zepp preview this build (it needs the ZEPP_* secrets): these packages install the
 watch app, but the Zepp app gives them no Settings page and may keep an older phone part.</p>''' + primary
     cards.append(f'''<section><h2>{html.escape(meta["appName"])} DEV</h2>
-<p>based on {html.escape(meta["version"]["name"])} · build {html.escape(build)} · {html.escape(sha)}</p>
+<p>{html.escape(build)} · {html.escape(sha)}</p>
 {primary}
 <p class="note">All-watch bundle (the .zab format the Zepp store takes; this one carries the DEV app ID): <a href="watch/kestrel-dev.zab">kestrel-dev.zab</a></p></section>''')
 notes = section("Unreleased")

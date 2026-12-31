@@ -7,15 +7,16 @@ name: Build and publish
 # Push to main: when the version (shared by the watch app and the HA integration) has no
 # `<version>` tag yet, it's released (tag + GitHub release with that version's changelog
 # section, the watch packages and kestrel.zip).
-# Push to main or dev (and manual runs): builds a "DEV" test build of the watch app from
-# the tip of `dev` (own app ID, installs next to the release) and redeploys the Pages site:
-# the install site from the latest release, plus the unlisted test-build page
-# https://raetha.github.io/zepp-kestrel/dev/. With the ZEPP_* secrets, the test build is
-# also uploaded with `zeus preview`, so it shows up under the Zepp app's Developer Mode.
-# Every 5 days (schedule, which runs the default branch's copy of this file: dev): rebuilds
-# and re-uploads the test build, so there's always a preview QR code (valid 7 days) to
-# install; a preview that fails to upload then fails the run, which is how an expired
-# Zepp login gets noticed.
+# Test builds, from the tip of `dev` (tools/test_build.py decides; docs/development.md -> "Test builds"):
+#  - the watch app ("DEV", its own app ID, installs next to the release) goes to the unlisted
+#    page https://raetha.github.io/zepp-kestrel/dev/, uploaded with `zeus preview` when the
+#    ZEPP_* secrets are there. Pushes to dev that change it, pushes to main, manual runs and the
+#    schedule publish it, and redeploy the install site from the latest release with it.
+#  - the integration goes to a GitHub pre-release for HACS, only when it changed.
+# Every 3 days (schedule, which runs the default branch's copy of this file): uploads the watch
+# app again, changed or not, because Zepp's preview codes stop working after 7 days. Runs start
+# hours late at times, so 3 days leaves room for one to fail. One that can't upload fails, which
+# is how an expired Zepp login gets noticed.
 #
 # Adapted from raetha/zepp-watch-faces. ha/tests/test_workflows.py checks the rules below.
 
@@ -25,7 +26,7 @@ on:
   pull_request:
   workflow_dispatch:      # manual run: rebuild the install site and test build
   schedule:
-    - cron: "17 9 */5 * *"  # refresh the test build's Zepp preview before it expires (7 days)
+    - cron: "17 9 */3 * *"  # refresh the watch app's Zepp preview before it expires (7 days)
 
 permissions:
   contents: read
@@ -51,6 +52,12 @@ jobs:
     outputs:
       releases: ${{ steps.plan.outputs.releases }}
       preview_failed: ${{ steps.preview.outputs.failed }}
+      watch: ${{ steps.test-build.outputs.watch }}
+      watch_changed: ${{ steps.test-build.outputs.watch_changed }}
+      ha: ${{ steps.test-build.outputs.ha }}
+      ha_version: ${{ steps.test-build.outputs.ha_version }}
+      sha: ${{ steps.test-build.outputs.sha }}
+      keep: ${{ steps.record.outputs.keep }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,9 +119,21 @@ jobs:
           name: kestrel
           path: out/
 
+      - name: Decide which test builds to publish
+        id: test-build
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        # the page's record of the last one; the query gets past GitHub Pages' cache
+        run: |
+          curl -fsS --retry 3 -o last-builds.json "https://raetha.github.io/zepp-kestrel/dev/builds.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || echo '{}' > last-builds.json
+          cat last-builds.json
+          python3 tools/test_build.py plan --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF" --record last-builds.json --github | tee plan.txt
+          { echo "### Test builds"; sed 's/^/- /' plan.txt; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build the DEV test build (from the tip of dev)
         id: dev
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        if: steps.test-build.outputs.watch == 'true'
+        env:
+          VERSION: ${{ steps.test-build.outputs.watch_version }}
         run: |
           set -e
           out="$PWD/out-dev"
@@ -127,7 +146,7 @@ jobs:
           fi
           short=$(git rev-parse --short HEAD)
           mkdir -p "$out/watch" && echo "$short" > "$out/SOURCE_SHA"
-          python3 tools/make_dev_variant.py "$GITHUB_RUN_NUMBER" "$short"
+          python3 tools/make_dev_variant.py "$GITHUB_RUN_NUMBER" "$short" "$VERSION"
           # test builds: the watches being tested only (one package, its own device IDs), as
           # zeus preview builds them; releases build every watch
           (cd watch-dev && zeus build -s -t "$TEST_WATCHES" </dev/null)
@@ -149,8 +168,23 @@ jobs:
           PROJECT: ${{ steps.dev.outputs.project }}
         run: zepp-devkit preview "$PROJECT" out-dev/watch --watches "$TEST_WATCHES" --label "Kestrel DEV" --color "#1E1640" --github
 
+      # What the next run compares with. A refresh whose upload failed leaves the page alone while
+      # the code on it still works (keep).
+      - name: Record the test build
+        id: record
+        if: steps.dev.outcome == 'success'
+        env:
+          VERSION: ${{ steps.test-build.outputs.watch_version }}
+          SHA: ${{ steps.test-build.outputs.sha }}
+          CHANGED: ${{ steps.test-build.outputs.watch_changed }}
+          FAILED: ${{ steps.preview.outputs.failed }}
+        run: |
+          expires=$(cat out-dev/watch/preview-expires.txt 2>/dev/null || true)
+          jq -n --arg version "$VERSION" --arg sha "$SHA" --arg expires "$expires" '{$version, $sha, $expires}' | tee out-dev/builds.json
+          python3 tools/test_build.py keep --record last-builds.json --changed "$CHANGED" --failed "$FAILED" --github
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        if: steps.dev.outcome == 'success'
         with:
           name: kestrel-dev
           path: out-dev/
@@ -257,14 +291,13 @@ jobs:
               gh release delete "$old" --yes --cleanup-tag
             done
 
-  # Each push to dev publishes the HA component as a GitHub pre-release with kestrel.zip, so
-  # HACS installs test builds once Kestrel's Pre-release switch is on. The version sorts above
-  # the installed release (the next patch once the current version is tagged) and is stamped
-  # into the zip's manifest.json. Older dev pre-releases (and their tags) are deleted; real
-  # releases are never touched.
+  # The integration's test build: a GitHub pre-release with kestrel.zip, so HACS installs it once
+  # Kestrel's Pre-release switch is on. Only when the integration changed (tools/test_build.py),
+  # so its users are never offered an update that changes nothing. Its version is stamped into the
+  # zip's manifest.json. Older ones (and their tags) are deleted; releases are never touched.
   ha-dev-release:
     needs: [build, ha-tests, validate]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    if: needs.build.outputs.ha == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -272,6 +305,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ needs.build.outputs.sha }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -280,37 +314,35 @@ jobs:
       - name: Install tooling
         run: pip install -r tools/requirements.txt
 
-      - name: Publish the dev pre-release for HACS
+      - name: Publish the pre-release for HACS
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.ha_version }}  # no leading "v": HACS shows tag names
+          SHA: ${{ needs.build.outputs.sha }}
         run: |
           set -e
-          version=$(python3 -c "import json;print(json.load(open('custom_components/kestrel/manifest.json'))['version'])")
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
-            base=$(python3 -c "import sys; a, b, c = sys.argv[1].split('.'); print(f'{a}.{b}.{int(c) + 1}')" "$version")
-          else
-            base="$version"
-          fi
-          dev="${base}-dev.${GITHUB_RUN_NUMBER}"
-          tag="$dev"  # no leading "v": HACS shows tag names
-          python3 tools/package_ha.py out/kestrel.zip --version "$dev"
+          python3 tools/package_ha.py out/kestrel.zip --version "$TAG"
           # notes: the changelog's Unreleased section (tools/release_notes.py), which HACS shows
-          python3 tools/release_notes.py Unreleased --test-build "$GITHUB_RUN_NUMBER" > notes.md
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
-            --title "Kestrel ${dev} (test build)" \
+          python3 tools/release_notes.py Unreleased --test-build "${TAG##*-dev.}" > notes.md
+          gh release create "$TAG" --target "$SHA" --prerelease \
+            --title "Kestrel $TAG (test build)" \
             --notes-file notes.md out/kestrel.zip
           gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' |
-            { grep -E '^((ha-)?v)?[0-9].*-dev\.[0-9]+$' | grep -vx "$tag" || true; } | while read -r old; do
+            { grep -E '^((ha-)?v)?[0-9].*-dev\.[0-9]+$' | grep -vx "$TAG" || true; } | while read -r old; do
               gh release delete "$old" --yes --cleanup-tag
             done
 
   pages:
     needs: [build, ha-tests, validate, release]
+    # A refresh of an unchanged watch app doesn't wait for the integration's checks: they were green
+    # when it was first published, and Home Assistant's own changes can break them any day.
     if: >-
-      always() && github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') &&
-      needs.build.result == 'success' && needs.ha-tests.result == 'success' && needs.validate.result == 'success' &&
-      (needs.release.result == 'success' || needs.release.result == 'skipped')
+      always() && needs.build.result == 'success' &&
+      needs.build.outputs.watch == 'true' &&
+      (needs.build.outputs.keep != 'true' || github.event_name == 'push') &&
+      ((needs.ha-tests.result == 'success' && needs.validate.result == 'success' &&
+        (needs.release.result == 'success' || needs.release.result == 'skipped')) ||
+       (github.event_name != 'push' && needs.build.outputs.watch_changed == 'false'))
     runs-on: ubuntu-24.04
     concurrency:
       group: pages          # main and dev both deploy the one site: one at a time
@@ -361,9 +393,10 @@ jobs:
       - name: Add the unlisted test-build page
         run: |
           sha=$(cat site/dev/SOURCE_SHA) && rm site/dev/SOURCE_SHA
-          python3 tools/dev_site.py site "$sha" "$GITHUB_RUN_NUMBER"
+          version=$(jq -r .version site/dev/builds.json)
+          python3 tools/dev_site.py site "$sha" "$version"
           {
-            echo "### Test build (run $GITHUB_RUN_NUMBER)"
+            echo "### Test build $version"
             echo ""
             echo "Scan from: https://raetha.github.io/zepp-kestrel/dev/"
           } >> "$GITHUB_STEP_SUMMARY"
