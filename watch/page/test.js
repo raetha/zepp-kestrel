@@ -76,11 +76,7 @@ Page(
                 const msg =
                   r && r.forwarded
                     ? 'Sent to Home Assistant'
-                    : r && r.error
-                      ? `Not sent: ${r.error}`
-                      : r && r.stored
-                        ? 'Saved on the phone only'
-                        : 'Not sent: no reply'
+                    : `Not sent: ${(r && r.error) || 'no reply'}`
                 live(setText)(page.sentW, msg)
                 return r
               })

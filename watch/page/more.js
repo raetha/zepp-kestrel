@@ -87,8 +87,8 @@ Page(
       unpair() {
         setText(this.statusW, 'Unpairing…')
         ask(this, METHOD.UNPAIR)
-          .then(() => back())
-          .catch(() => setText(this.statusW, 'Phone not reachable'))
+          .then(() => this.alive && back())
+          .catch(() => this.alive && setText(this.statusW, 'Phone not reachable'))
       },
 
       onDestroy() {

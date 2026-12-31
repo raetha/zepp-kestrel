@@ -12,7 +12,6 @@ import { sync, firstSyncOfRun, firstOpenOfRun } from './sync.js'
 // Before the page's own 'open' entry, so a run's trail starts with its launch.
 noteLaunch()
 
-
 Page(
   BasePage(
     tracked('home', {
@@ -45,7 +44,7 @@ Page(
               if (firstSyncOfRun()) this.sync(true)
             }
           })
-          .catch(() => this.render({ offline: true }))
+          .catch(() => this.alive && this.render({ offline: true }))
       },
 
       render(st) {

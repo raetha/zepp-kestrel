@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import { attitude, AimGate } from '../lib/aim.js'
 import { analyzeSpike } from '../lib/spike.js'
 import { macToString, looksRotating, ScanAggregator } from '../lib/ble.js'
-import { Dedupe } from '../lib/protocol.js'
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} !~ ${b}`)
 
@@ -119,15 +118,6 @@ test('BLE helpers', () => {
   assert.equal(agg.size, 2)
   assert.deepEqual(sum, [{ mac: 'A4:C1:38:00:00:01', name: 'plug', rssi: -65, hits: 3 }])
   assert.equal(agg.summary({ includeRotating: true })[0].name, 'phone')
-})
-
-test('Dedupe drops repeats and forgets old entries', () => {
-  const d = new Dedupe(2)
-  assert.equal(d.accept(1), true)
-  assert.equal(d.accept(1), false)
-  d.accept(2)
-  d.accept(3)
-  assert.equal(d.accept(1), true)
 })
 
 test('trail keeps the newest entries and splits off earlier runs', async () => {

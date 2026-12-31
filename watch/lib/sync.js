@@ -24,6 +24,18 @@ export function mergeSection(local, localRev, dirty, remote, remoteRev) {
   return { value, push: changed }
 }
 
+/**
+ * What is left to send after a save: the entries that weren't in it, and those changed
+ * again while it was on its way (Bluetooth takes up to a second or two).
+ * @param dirty   the dirty list now
+ * @param sent    { key: value | null } what the save carried
+ * @param current { key: value } the watch's copy now
+ */
+export function stillDirty(dirty, sent, current) {
+  const text = (v) => JSON.stringify(v === undefined ? null : v)
+  return (dirty || []).filter((key) => !(key in sent) || text(current[key]) !== text(sent[key]))
+}
+
 /** Add a key to a dirty list once. */
 export function markDirty(dirty, key) {
   const list = dirty || []

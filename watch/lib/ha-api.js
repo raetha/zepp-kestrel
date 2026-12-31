@@ -5,8 +5,6 @@
 //
 //   call(path, { method, body }) -> Promise<body>   (throws Error on failure)
 //
-// Each method returns what the phone side's own handler used to return, so pages
-// don't care which way a request went.
 
 /** The paths the phone side will relay: Kestrel's endpoints only. */
 export const RELAY_PREFIX = '/api/kestrel/'

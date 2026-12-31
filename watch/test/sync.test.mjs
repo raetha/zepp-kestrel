@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { mergeSection, markDirty } from '../lib/sync.js'
+import { mergeSection, markDirty, stillDirty } from '../lib/sync.js'
 
 test('nothing changed anywhere: keep, no push', () => {
   assert.deepEqual(mergeSection({ a: 1 }, 3, [], { a: 1 }, 3), { value: { a: 1 }, push: false })
@@ -25,4 +25,16 @@ test('changed on both: Home Assistant copy plus the watch changes, pushed', () =
 test('markDirty adds once', () => {
   assert.deepEqual(markDirty(undefined, 'a'), ['a'])
   assert.deepEqual(markDirty(['a'], 'a'), ['a'])
+})
+
+test('stillDirty: a change made while a save was on its way still has to be sent', () => {
+  const sent = { screen: { sleep: 15 }, gesture: { name: 'twist' } }
+  // nothing touched meanwhile: all sent
+  assert.deepEqual(stillDirty(['screen', 'gesture'], sent, { screen: { sleep: 15 }, gesture: { name: 'twist' } }), [])
+  // the same setting pressed again, and another one changed
+  assert.deepEqual(stillDirty(['screen', 'gesture', 'haptics'], sent, { screen: { sleep: 30 }, gesture: { name: 'twist' }, haptics: 1 }), ['screen', 'haptics'])
+  // a removal is sent as null; painted again since, it's a change
+  assert.deepEqual(stillDirty(['light.a'], { 'light.a': null }, {}), [])
+  assert.deepEqual(stillDirty(['light.a'], { 'light.a': null }, { 'light.a': [1] }), ['light.a'])
+  assert.deepEqual(stillDirty(undefined, {}, {}), [])
 })

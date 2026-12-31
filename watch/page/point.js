@@ -538,7 +538,8 @@ Page(
             if (r && r.ok) {
               haptics.done()
               this.flash('done')
-              let shown = r.brightness !== undefined && r.state === 'on' ? `${r.brightness}%` : r.state || 'done'
+              // pending: a slow device (a lock, a cloud light) is still at it
+              let shown = r.pending ? 'sent' : r.brightness !== undefined && r.state === 'on' ? `${r.brightness}%` : r.state || 'done'
               if (r.volume !== undefined) shown = `volume ${r.volume}%${r.limited ? ' (limit)' : ''}`
               setText(this.resultW, `${fit(d.name, 18)}: ${shown}`)
               if (ctx.runnerUp && ctx.runnerUp !== id && !ctx.correcting && action === 'toggle') this.offerCorrection(id, ctx)

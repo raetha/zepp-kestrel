@@ -15,7 +15,7 @@ export const METHOD = {
   TAKE_OVER: 'kestrel.takeOver', // { from } right after pairing: take over that watch's (or a removed one's) setup -> { ok, error }
   UNPAIR: 'kestrel.unpair',
   SYNC: 'kestrel.sync', // { only?, have? } -> { watch_id, targets?, areas?, targets_hash, settings?, paints?, rooms?, *_rev, room } (lib/ha-api.js sync)
-  FIRE: 'kestrel.fire', // { seq, target, action, value, confirmed } -> { ok, state, needsConfirm, error }
+  FIRE: 'kestrel.fire', // { seq, target, action, value, confirmed, via, room } -> { ok, state, brightness?, volume?, pending (a slow device), needsConfirm, error }
   SAVE: 'kestrel.save', // { section: 'paints' | 'rooms', changes: { key: value | null }, base: rev } -> { ok, rev, stale }
   SAVE_SETTINGS: 'kestrel.saveSettings', // { settings: { group: {...} } } -> { ok, rev, settings } after a change on the watch
   ROOM: 'kestrel.room', // -> { room: { id, name } | null } from a Home Assistant sensor, if configured
@@ -38,25 +38,6 @@ export const RELAYED = {
   [METHOD.FIRE]: 'fire',
   [METHOD.PROBE_LOG]: 'probeLog',
   [METHOD.TAKE_OVER]: 'takeOver',
-}
-
-/**
- * Remembers recently seen sequence numbers so a retried Bluetooth message
- * cannot run a command twice (a double toggle would undo itself).
- */
-export class Dedupe {
-  constructor(size = 64) {
-    this.size = size
-    this.seen = []
-  }
-
-  /** Returns true the first time a seq is seen, false for repeats. */
-  accept(seq) {
-    if (this.seen.includes(seq)) return false
-    this.seen.push(seq)
-    if (this.seen.length > this.size) this.seen.shift()
-    return true
-  }
 }
 
 let counter = 0

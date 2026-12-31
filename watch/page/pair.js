@@ -10,12 +10,17 @@ import { METHOD } from '../lib/protocol.js'
 import { saveTargets } from './store.js'
 import * as haptics from './haptics.js'
 
-const BALANCE_3 = [11141376, 11141377, 11141379]
+const NAMES = {
+  11141376: 'Amazfit Balance 3',
+  11141377: 'Amazfit Balance 3',
+  11141379: 'Amazfit Balance 3',
+  11145475: 'Amazfit Balance 3 Ti',
+}
 
 function watchName() {
   try {
     const { deviceSource } = getDeviceInfo()
-    if (BALANCE_3.includes(deviceSource)) return 'Amazfit Balance 3'
+    if (NAMES[deviceSource]) return NAMES[deviceSource]
   } catch (e) {
     // fall through
   }
@@ -28,6 +33,21 @@ Page(
       onInit() {
         this.widgets = []
         this.code = ''
+        this.alive = true
+      },
+
+      onDestroy() {
+        this.alive = false
+      },
+
+      /** ask(), dropping an answer that comes after this page closed: it would draw on the next one. */
+      request(method, params) {
+        return new Promise((resolve, reject) => {
+          ask(this, method, params, 15000).then(
+            (r) => this.alive && resolve(r),
+            (e) => this.alive && reject(e),
+          )
+        })
       },
 
       build() {
@@ -46,7 +66,7 @@ Page(
         clear(this.widgets)
         setText(this.titleW, 'Pair')
         setText(this.msgW, address ? `Looking for Home Assistant at ${address}…` : 'Looking for Home Assistant on your network…')
-        ask(this, METHOD.DISCOVER, address ? { address } : undefined, 15000)
+        this.request(METHOD.DISCOVER, address ? { address } : undefined)
           .then((r) => {
             const found = (r && r.found) || []
             if (phoneMismatch(r)) return this.nothing(PHONE_MISMATCH)
@@ -113,7 +133,7 @@ Page(
       start(ha) {
         clear(this.widgets)
         setText(this.msgW, `Asking ${ha.haName} for a code…`)
-        ask(this, METHOD.PAIR_START, { url: ha.url, watchName: watchName(), deviceId: deviceId() }, 15000)
+        this.request(METHOD.PAIR_START, { url: ha.url, watchName: watchName(), deviceId: deviceId() })
           .then((r) => {
             if (!r || r.error || !r.pairingId) return this.nothing((r && r.error) || 'Home Assistant did not answer')
             this.ha = ha
@@ -163,12 +183,12 @@ Page(
       confirm() {
         if (this.code.length !== 6) return
         setText(this.codeW, 'Checking…')
-        ask(this, METHOD.PAIR_CONFIRM, { url: this.ha.url, pairingId: this.pairingId, code: this.code }, 15000)
+        this.request(METHOD.PAIR_CONFIRM, { url: this.ha.url, pairingId: this.pairingId, code: this.code })
           .then((r) => {
             if (r && r.ok) return r.setups && r.setups.length ? this.offerSetups(r.haName, r.setups) : this.paired(r.haName)
             haptics.failed()
             const err = (r && r.error) || 'Failed'
-            if (/expired|start again/i.test(err)) return this.nothing(`${err}.`)
+            if (!/wrong code/i.test(err)) return this.nothing(`${err}.`) // expired, or Home Assistant can't be reached
             this.code = ''
             setText(this.codeW, 'Wrong code')
             setTimeout(() => this.codeW && setText(this.codeW, this.codeText()), 1200)
@@ -206,7 +226,7 @@ Page(
       takeOver(haName, s) {
         clear(this.widgets)
         setText(this.msgW, `Taking over ${s.name}…`)
-        ask(this, METHOD.TAKE_OVER, { from: s.id }, 15000)
+        this.request(METHOD.TAKE_OVER, { from: s.id })
           .then((r) => {
             if (r && r.ok) return this.paired(haName, true)
             this.nothingAfterPairing(haName, (r && r.error) || 'Home Assistant did not answer')
@@ -226,7 +246,7 @@ Page(
         clear(this.widgets)
         setText(this.titleW, 'Paired')
         setText(this.msgW, `Connected to ${haName}. Getting your devices…`)
-        ask(this, METHOD.SYNC, undefined, 15000)
+        this.request(METHOD.SYNC, undefined)
           .then((r) => {
             if (r && r.targets) saveTargets(r.targets)
             setText(this.msgW, `Connected to ${haName}. ${r && r.targets ? r.targets.length : 0} devices ready to paint.`)
