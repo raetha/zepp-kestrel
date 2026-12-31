@@ -9,22 +9,17 @@ from homeassistant.helpers import area_registry as ar
 from custom_components.kestrel.const import TOKEN_HEADER
 from custom_components.kestrel.watchdata import clean_gesture, clean_rooms
 
+from .common import pair
+
 SPOT = {"heading": 12.5, "headingSpread": 4, "pitch": 3, "pitchSpread": 2, "n": 30}
 ROOM = {"name": "Office", "fingerprint": {"AA:BB:CC:DD:EE:FF": [-60, 1.0]}, "scans": 3, "at": 1}
-
-
-async def _token(entry, name="Balance 3"):
-    watches = entry.runtime_data
-    pairing = watches.start_pairing(name)
-    _, watch, token = await watches.async_confirm(pairing.pairing_id, pairing.code)
-    return watch, token
 
 
 async def test_sync_returns_everything_with_revisions(hass, setup_entry, hass_client_no_auth):
     ar.async_get(hass).async_create("Office")
     ar.async_get(hass).async_create("Kitchen")
     hass.states.async_set("light.desk", "off", {"friendly_name": "Desk"})
-    _, token = await _token(setup_entry)
+    _, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     res = await client.get("/api/kestrel/sync", headers={TOKEN_HEADER: token})
     body = await res.json()
@@ -42,8 +37,8 @@ def _watch_id(entry, token):
 
 
 async def test_paints_rooms_and_gesture_are_saved_per_watch(hass, setup_entry, hass_client_no_auth):
-    _, one = await _token(setup_entry)
-    _, two = await _token(setup_entry, "Other")
+    _, one = await pair(hass, setup_entry)
+    _, two = await pair(hass, setup_entry, "Other")
     client = await hass_client_no_auth()
     h1 = {TOKEN_HEADER: one}
     res = await client.post(
@@ -118,7 +113,7 @@ async def test_cleaning_watch_data():
 
 async def test_room_from_a_sensor(hass, setup_entry, hass_client_no_auth):
     office = ar.async_get(hass).async_create("Office")
-    watch, token = await _token(setup_entry)
+    watch, token = await pair(hass, setup_entry)
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
     h = {TOKEN_HEADER: token}
@@ -139,7 +134,7 @@ async def test_room_from_a_sensor(hass, setup_entry, hass_client_no_auth):
 async def test_fire_reports_brightness(hass, setup_entry, hass_client_no_auth):
     hass.states.async_set("light.lamp", "on", {"brightness": 128})
     async_mock_service(hass, "homeassistant", "toggle")
-    _, token = await _token(setup_entry)
+    _, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     res = await client.post("/api/kestrel/fire", headers={TOKEN_HEADER: token}, json={"target": "light.lamp", "seq": 1})
     assert (await res.json())["brightness"] == 50
@@ -148,7 +143,7 @@ async def test_fire_reports_brightness(hass, setup_entry, hass_client_no_auth):
 async def test_watches_only_work_on_the_home_network(hass, setup_entry, hass_client_no_auth):
     from unittest.mock import patch
 
-    _, token = await _token(setup_entry)
+    _, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     with patch("custom_components.kestrel.http.is_cloud_connection", return_value=True):
         for method, path in (("get", "/api/kestrel/sync"), ("post", "/api/kestrel/fire"), ("get", "/api/kestrel/info")):
@@ -158,7 +153,7 @@ async def test_watches_only_work_on_the_home_network(hass, setup_entry, hass_cli
 
 
 async def test_sync_can_skip_the_target_list(hass, setup_entry, hass_client_no_auth):
-    watch, token = await _token(setup_entry)
+    watch, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     body = await (await client.get("/api/kestrel/sync?only=paints", headers={TOKEN_HEADER: token})).json()
     assert body == {"watch_id": watch["id"], "room": None, "paints": {}, "paints_rev": 0}
@@ -167,7 +162,7 @@ async def test_sync_can_skip_the_target_list(hass, setup_entry, hass_client_no_a
 async def test_sync_sends_only_what_changed(hass, setup_entry, hass_client_no_auth):
     ar.async_get(hass).async_create("Office")
     hass.states.async_set("light.desk", "off", {"friendly_name": "Desk", "supported_color_modes": ["brightness"]})
-    watch, token = await _token(setup_entry)
+    watch, token = await pair(hass, setup_entry)
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
     h = {TOKEN_HEADER: token}
@@ -196,7 +191,7 @@ async def test_sync_caps_the_device_list_and_says_so(hass, setup_entry, hass_cli
     monkeypatch.setattr("custom_components.kestrel.http.MAX_TARGETS", 2)
     for name in ("a", "b", "c"):
         hass.states.async_set(f"light.{name}", "off")
-    _, token = await _token(setup_entry)
+    _, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     body = await (await client.get("/api/kestrel/sync", headers={TOKEN_HEADER: token})).json()
     assert [t["id"] for t in body["targets"]] == ["light.a", "light.b"]

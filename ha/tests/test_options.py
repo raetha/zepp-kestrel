@@ -2,14 +2,9 @@
 
 from homeassistant.data_entry_flow import FlowResultType
 
+from .common import pair
+
 SPOT = {"heading": 10, "pitch": 2}
-
-
-async def _watch(entry, name="Balance 3"):
-    watches = entry.runtime_data
-    pairing = watches.start_pairing(name)
-    _, watch, _ = await watches.async_confirm(pairing.pairing_id, pairing.code)
-    return watch
 
 
 async def _open(hass, entry):
@@ -32,7 +27,7 @@ async def test_no_watches_only_offers_devices(hass, setup_entry):
 
 
 async def test_paints_can_be_trimmed_removed_and_reassigned(hass, setup_entry):
-    watch = await _watch(setup_entry)
+    watch = (await pair(hass, setup_entry))[0]
     watches = setup_entry.runtime_data
     hass.states.async_set("light.desk", "off", {"friendly_name": "Desk"})
     await watches.async_save_paints(watch["id"], {"light.desk": [SPOT, {**SPOT, "heading": 20}], "switch.fan": [SPOT]})
@@ -66,7 +61,7 @@ async def test_paints_can_be_trimmed_removed_and_reassigned(hass, setup_entry):
 
 
 async def test_rooms_can_be_deleted(hass, setup_entry):
-    watch = await _watch(setup_entry)
+    watch = (await pair(hass, setup_entry))[0]
     watches = setup_entry.runtime_data
     result = await _step(hass, await _watch_menu(hass, setup_entry), {"next_step_id": "rooms"})
     assert result["reason"] == "no_rooms"
@@ -78,8 +73,8 @@ async def test_rooms_can_be_deleted(hass, setup_entry):
 
 
 async def test_settings_with_two_watches(hass, setup_entry):
-    await _watch(setup_entry, "First")
-    second = await _watch(setup_entry, "Second")
+    (await pair(hass, setup_entry, "First"))[0]
+    second = (await pair(hass, setup_entry, "Second"))[0]
     watches = setup_entry.runtime_data
     result = await _open(hass, setup_entry)
     assert result["menu_options"] == ["offered", "pick_watch"]
@@ -108,7 +103,7 @@ async def test_settings_with_two_watches(hass, setup_entry):
 
 
 async def test_empty_thresholds_forget_the_current_gestures_calibration(hass, setup_entry):
-    watch = await _watch(setup_entry, "Third")
+    watch = (await pair(hass, setup_entry, "Third"))[0]
     watches = setup_entry.runtime_data
     await watches.async_update_settings(watch["id"], {"gesture": {"kind": "snap", "calibrations": {"snap": {"jolt": 193}, "flick": {"gyro": 900}}}})
     result = await _step(hass, await _watch_menu(hass, setup_entry), {"next_step_id": "settings"})
@@ -135,7 +130,7 @@ async def test_devices_for_watches_narrow_what_they_can_use(hass, setup_entry, h
     hass.states.async_set("switch.fan", "off")
     hass.states.async_set("lock.door", "locked")
 
-    watch = await _watch(setup_entry)
+    watch = (await pair(hass, setup_entry))[0]
     _, token = None, None
     watches = setup_entry.runtime_data
     pairing = watches.start_pairing("Second")

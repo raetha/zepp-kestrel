@@ -1,8 +1,8 @@
 # Integration quality scale: where Kestrel stands on each rule.
 # https://developers.home-assistant.io/docs/core/integration-quality-scale/
-# status: done | todo | exempt (with a comment saying why). Review before each release;
-# All 54 rules, checked against developers.home-assistant.io/docs/core/integration-quality-scale/rules
-# and audited against the code (2026-10-24). Every rule is done or exempt with a reason.
+# status: done | todo | exempt (with a comment saying why). Kept current with the code, and every
+# rule is checked against it in each review (docs/audits.md). CI compares the list with Home
+# Assistant's own (tools/check_quality_scale.py).
 rules:
   # Bronze
   action-setup:
@@ -10,7 +10,7 @@ rules:
     comment: No service actions of its own; watches use the HTTP API (registered once in async_setup), entities use the platforms' actions.
   appropriate-polling:
     status: exempt
-    comment: No polling: watches push requests, and entities update from them.
+    comment: 'No polling: watches push requests, and entities update from them.'
   brands:
     status: done
     comment: Brand images ship with the integration (custom_components/kestrel/brand/); HA serves them locally.
@@ -40,7 +40,7 @@ rules:
     comment: README "Removing Kestrel".
   docs-triggers:
     status: done
-    comment: README "Events (triggers)": kestrel_fired fields, kestrel_probe.
+    comment: 'README "Events (triggers)": kestrel_fired fields, kestrel_probe.'
   entity-event-setup:
     status: done
     comment: Entities subscribe to the watch's dispatcher signal in async_added_to_hass, removed with async_on_remove.
@@ -76,7 +76,7 @@ rules:
     comment: The config flow has no fields.
   entity-unavailable:
     status: done
-    comment: Unavailable once the watch is unpaired. A watch that's away isn't unavailable: Last seen shows when it last talked.
+    comment: "Unavailable once the watch is unpaired. A watch that's away isn't unavailable: Last seen shows when it last talked."
   integration-owner:
     status: done
   log-when-unavailable:
@@ -84,7 +84,7 @@ rules:
     comment: Nothing is polled or connected to; a watch that's away isn't unavailable (Last seen shows when it last talked).
   parallel-updates:
     status: done
-    comment: PARALLEL_UPDATES = 0 on every platform: entities are pushed, and actions only change stored settings.
+    comment: 'PARALLEL_UPDATES = 0 on every platform: entities are pushed, and actions only change stored settings.'
   reauthentication-flow:
     status: exempt
     comment: No credentials; a removed watch pairs again from the watch.
@@ -107,7 +107,7 @@ rules:
     comment: No discovery.
   docs-data-update:
     status: done
-    comment: README "How data updates": pushed by the watch, nothing polled.
+    comment: 'README "How data updates": pushed by the watch, nothing polled.'
   docs-examples:
     status: done
     comment: README "Automation examples".
@@ -134,7 +134,7 @@ rules:
     comment: Last seen, address, counts and the paint map are diagnostic; switches, selects and numbers are configuration.
   entity-device-class:
     status: done
-    comment: Last seen: timestamp; Instant toggle delay: duration. The rest (volume limits are percentages) have no fitting device class.
+    comment: 'Last seen: timestamp; Instant toggle delay: duration. The rest (volume limits are percentages) have no fitting device class.'
   entity-disabled-by-default:
     status: done
     comment: The gesture threshold numbers (rarely needed) are disabled by default.

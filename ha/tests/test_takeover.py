@@ -2,23 +2,18 @@
 
 from http import HTTPStatus
 
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.helpers import device_registry as dr
 
 from custom_components.kestrel import async_remove_config_entry_device
 from custom_components.kestrel.diagnostics import async_get_config_entry_diagnostics
 from custom_components.kestrel.const import DOMAIN, TOKEN_HEADER
+from custom_components.kestrel.watches import Watches
+
+from .common import pair_over_http
 
 PAINT = {"light.lamp": [{"heading": 10, "headingSpread": 4, "pitch": 5, "pitchSpread": 2}]}
 ROOMS = {"kitchen": {"name": "Kitchen", "fingerprint": {"AA:BB:CC:DD:EE:01": [-60, 1]}, "scans": 3, "at": 1}}
-
-
-async def _pair(hass, client, name):
-    res = await client.post("/api/kestrel/pair", json={"watch_name": name})
-    pairing_id = (await res.json())["pairing_id"]
-    code = hass.config_entries.async_loaded_entries(DOMAIN)[0].runtime_data.pairings[pairing_id].code
-    res = await client.post("/api/kestrel/pair/confirm", json={"pairing_id": pairing_id, "code": code})
-    assert res.status == HTTPStatus.OK
-    return await res.json()
 
 
 async def _take_over(client, token, source):
@@ -28,12 +23,12 @@ async def _take_over(client, token, source):
 async def test_a_watch_paired_again_takes_over_its_old_setup(hass, setup_entry, hass_client_no_auth):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    first = await _pair(hass, client, "Balance 3")
+    first = await pair_over_http(hass, client, "Balance 3")
     assert first["setups"] == []  # nothing to take over yet
     await watches.async_save_paints(first["watch_id"], PAINT)
     await watches.async_save_rooms(first["watch_id"], ROOMS)
 
-    again = await _pair(hass, client, "Balance 3")
+    again = await pair_over_http(hass, client, "Balance 3")
     assert again["setups"] == [{"id": first["watch_id"], "name": "Balance 3", "paints": 1, "rooms": 1, "removed": False}]
     res = await _take_over(client, again["token"], first["watch_id"])
     assert res.status == HTTPStatus.OK and (await res.json())["watch_id"] == first["watch_id"]
@@ -53,7 +48,7 @@ async def test_a_watch_paired_again_takes_over_its_old_setup(hass, setup_entry, 
 async def test_a_removed_watch_setup_is_kept_for_the_next_pairing(hass, setup_entry, hass_client_no_auth):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    old = await _pair(hass, client, "Old watch")
+    old = await pair_over_http(hass, client, "Old watch")
     await watches.async_save_paints(old["watch_id"], PAINT)
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, old["watch_id"]), setup_entry.entry_id)
     assert await async_remove_config_entry_device(hass, setup_entry, device)
@@ -61,7 +56,7 @@ async def test_a_removed_watch_setup_is_kept_for_the_next_pairing(hass, setup_en
     diag = await async_get_config_entry_diagnostics(hass, setup_entry)
     assert diag["removed_setups"] == [{"name": "Old watch", "removed_at": diag["removed_setups"][0]["removed_at"], "paints": 1, "rooms": 0}]
 
-    new = await _pair(hass, client, "New watch")
+    new = await pair_over_http(hass, client, "New watch")
     assert new["setups"] == [{"id": old["watch_id"], "name": "Old watch", "paints": 1, "rooms": 0, "removed": True}]
     res = await _take_over(client, new["token"], old["watch_id"])
     assert (await res.json())["watch_id"] == new["watch_id"]
@@ -74,9 +69,9 @@ async def test_a_removed_watch_setup_is_kept_for_the_next_pairing(hass, setup_en
 async def test_take_over_only_just_after_pairing(hass, setup_entry, hass_client_no_auth, freezer):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    a = await _pair(hass, client, "A")
+    a = await pair_over_http(hass, client, "A")
     await watches.async_save_paints(a["watch_id"], PAINT)
-    b = await _pair(hass, client, "B")
+    b = await pair_over_http(hass, client, "B")
     freezer.tick(601)
     res = await _take_over(client, b["token"], a["watch_id"])
     assert res.status == HTTPStatus.NOT_FOUND
@@ -88,33 +83,43 @@ async def test_take_over_only_just_after_pairing(hass, setup_entry, hass_client_
     assert res.status == HTTPStatus.NOT_FOUND
 
 
+async def test_a_removed_setup_survives_a_restart(hass, setup_entry, hass_client_no_auth):
+    """Whatever is saved last before Home Assistant stops, a status update included."""
+    watches = setup_entry.runtime_data
+    client = await hass_client_no_auth()
+    old = await pair_over_http(hass, client, "Old")
+    daily = await pair_over_http(hass, client, "Daily")
+    await watches.async_save_paints(old["watch_id"], PAINT)
+    await watches.async_remove([old["watch_id"]])
+    await client.get("/api/kestrel/sync?v=0.2.0", headers={TOKEN_HEADER: daily["token"]})
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+
+    restarted = Watches(hass, setup_entry.entry_id)
+    await restarted.async_load()
+    assert restarted.status(daily["watch_id"])["app_version"] == "0.2.0"
+    assert [s["id"] for s in restarted.setups_for(daily["watch_id"])] == [old["watch_id"]]
+
+
 async def test_removed_setups_are_dropped_after_30_days(hass, setup_entry, hass_client_no_auth, freezer):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    old = await _pair(hass, client, "Old")
+    old = await pair_over_http(hass, client, "Old")
     await watches.async_save_paints(old["watch_id"], PAINT)
     await watches.async_remove([old["watch_id"]])
     freezer.tick(31 * 86400)
-    new = await _pair(hass, client, "New")
+    new = await pair_over_http(hass, client, "New")
     assert new["setups"] == []
-
-
-async def _pair_with_id(hass, client, name, device_id):
-    res = await client.post("/api/kestrel/pair", json={"watch_name": name, "device_id": device_id})
-    pairing_id = (await res.json())["pairing_id"]
-    code = hass.config_entries.async_loaded_entries(DOMAIN)[0].runtime_data.pairings[pairing_id].code
-    res = await client.post("/api/kestrel/pair/confirm", json={"pairing_id": pairing_id, "code": code})
-    return await res.json()
 
 
 async def test_the_same_watch_paired_again_gets_its_own_record_back(hass, setup_entry, hass_client_no_auth):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    first = await _pair_with_id(hass, client, "Balance 3", "a" * 32)
+    first = await pair_over_http(hass, client, "Balance 3", "a" * 32)
     await watches.async_save_paints(first["watch_id"], PAINT)
     assert watches.watches[first["watch_id"]]["hardware"] != "a" * 32  # only a hash is kept
 
-    again = await _pair_with_id(hass, client, "Balance 3", "a" * 32)
+    again = await pair_over_http(hass, client, "Balance 3", "a" * 32)
     assert again["watch_id"] == first["watch_id"] and list(watches.watches) == [first["watch_id"]]
     res = await client.get("/api/kestrel/sync", headers={TOKEN_HEADER: again["token"]})
     assert (await res.json())["paints"] == PAINT
@@ -122,10 +127,10 @@ async def test_the_same_watch_paired_again_gets_its_own_record_back(hass, setup_
     assert res.status == HTTPStatus.UNAUTHORIZED
 
     # another watch is another record
-    other = await _pair_with_id(hass, client, "Balance 3", "b" * 32)
+    other = await pair_over_http(hass, client, "Balance 3", "b" * 32)
     assert other["watch_id"] != first["watch_id"]
     # nonsense ids are ignored
-    junk = await _pair_with_id(hass, client, "Old", "x")
+    junk = await pair_over_http(hass, client, "Old", "x")
     assert "hardware" not in watches.watches[junk["watch_id"]]
 
     diag = await async_get_config_entry_diagnostics(hass, setup_entry)
@@ -135,25 +140,25 @@ async def test_the_same_watch_paired_again_gets_its_own_record_back(hass, setup_
 async def test_a_watch_paired_before_ids_learns_its_id_from_a_sync(hass, setup_entry, hass_client_no_auth):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    old = await _pair(hass, client, "Balance 3")
+    old = await pair_over_http(hass, client, "Balance 3")
     await watches.async_save_paints(old["watch_id"], PAINT)
     await client.get(f"/api/kestrel/sync?d={'c' * 32}", headers={TOKEN_HEADER: old["token"]})
     assert watches.watches[old["watch_id"]].get("hardware")
     # a second record syncing the same id doesn't claim it (the first one is that watch)
-    second = await _pair(hass, client, "Balance 3")
+    second = await pair_over_http(hass, client, "Balance 3")
     await client.get(f"/api/kestrel/sync?d={'c' * 32}", headers={TOKEN_HEADER: second["token"]})
     assert not watches.watches[second["watch_id"]].get("hardware")
     # and pairing again with it finds the first
-    again = await _pair_with_id(hass, client, "Balance 3", "c" * 32)
+    again = await pair_over_http(hass, client, "Balance 3", "c" * 32)
     assert again["watch_id"] == old["watch_id"]
 
 
 async def test_configure_can_give_a_watch_another_watch_setup(hass, setup_entry, hass_client_no_auth, freezer):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    old = await _pair(hass, client, "Balance 3")
+    old = await pair_over_http(hass, client, "Balance 3")
     await watches.async_save_paints(old["watch_id"], PAINT)
-    new = await _pair(hass, client, "Balance 3")
+    new = await pair_over_http(hass, client, "Balance 3")
     freezer.tick(3600)  # long after pairing: Configure isn't limited to that
 
     result = await hass.config_entries.options.async_init(setup_entry.entry_id)
@@ -173,12 +178,12 @@ async def test_configure_can_give_a_watch_another_watch_setup(hass, setup_entry,
 async def test_lists_use_the_name_given_in_home_assistant(hass, setup_entry, hass_client_no_auth):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    old = await _pair(hass, client, "Amazfit watch")
+    old = await pair_over_http(hass, client, "Amazfit watch")
     await watches.async_save_paints(old["watch_id"], PAINT)
     dev_reg = dr.async_get(hass)
     device = dev_reg.async_get_device_by_identifier((DOMAIN, old["watch_id"]), setup_entry.entry_id)
     dev_reg.async_update_device(device.id, name_by_user="Old Balance")
-    new = await _pair(hass, client, "Amazfit watch")
+    new = await pair_over_http(hass, client, "Amazfit watch")
     assert new["setups"][0]["name"] == "Old Balance"
 
     result = await hass.config_entries.options.async_init(setup_entry.entry_id)

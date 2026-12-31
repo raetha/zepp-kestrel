@@ -8,17 +8,11 @@ from custom_components.kestrel.const import DOMAIN, TOKEN_HEADER
 from custom_components.kestrel.diagnostics import async_get_config_entry_diagnostics
 from custom_components.kestrel.watches import Watches
 
-
-async def _paired(entry, name="Balance 3"):
-    watches = entry.runtime_data
-    pairing = watches.start_pairing(name)
-    status, watch, token = await watches.async_confirm(pairing.pairing_id, pairing.code)
-    assert status == "ok"
-    return watch, token
+from .common import pair
 
 
 async def test_each_paired_watch_is_a_device(hass, setup_entry):
-    watch, _ = await _paired(setup_entry)
+    watch, _ = await pair(hass, setup_entry)
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, watch["id"]), setup_entry.entry_id)
     assert device is not None
     assert device.name == "Balance 3"
@@ -29,7 +23,7 @@ async def test_deleting_the_device_unpairs_the_watch(hass, setup_entry, hass_cli
     from custom_components.kestrel import async_remove_config_entry_device
 
     hass.states.async_set("light.lamp", "off")
-    watch, token = await _paired(setup_entry)
+    watch, token = await pair(hass, setup_entry)
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, watch["id"]), setup_entry.entry_id)
     assert await async_remove_config_entry_device(hass, setup_entry, device)
     client = await hass_client_no_auth()
@@ -38,7 +32,7 @@ async def test_deleting_the_device_unpairs_the_watch(hass, setup_entry, hass_cli
 
 
 async def test_stale_devices_are_removed_on_setup(hass, setup_entry):
-    watch, _ = await _paired(setup_entry)
+    watch, _ = await pair(hass, setup_entry)
     dev_reg = dr.async_get(hass)
     dev_reg.async_get_or_create(
         config_entry_id=setup_entry.entry_id, identifiers={(DOMAIN, "gone")}, name="Old watch"
@@ -59,7 +53,7 @@ async def test_unloaded_entry_answers_404(hass, setup_entry, hass_client_no_auth
 
 
 async def test_removing_the_entry_forgets_watches(hass, setup_entry):
-    await _paired(setup_entry)
+    await pair(hass, setup_entry)
     await hass.config_entries.async_remove(setup_entry.entry_id)
     await hass.async_block_till_done()
     fresh = Watches(hass, "x")
@@ -69,7 +63,7 @@ async def test_removing_the_entry_forgets_watches(hass, setup_entry):
 
 async def test_diagnostics_redact_tokens(hass, setup_entry):
     hass.states.async_set("light.lamp", "off")
-    watch, _ = await _paired(setup_entry)
+    watch, _ = await pair(hass, setup_entry)
     diag = await async_get_config_entry_diagnostics(hass, setup_entry)
     assert diag["watches"][0]["name"] == "Balance 3"
     assert diag["watches"][0]["token_hash"] == "**REDACTED**"
@@ -92,8 +86,8 @@ async def test_probe_results_are_kept_for_diagnostics(hass, setup_entry, hass_cl
     from custom_components.kestrel.diagnostics import async_get_device_diagnostics
 
     watches = setup_entry.runtime_data
-    one, token_one = await _paired(setup_entry)
-    two, _ = await _paired(setup_entry)
+    one, token_one = await pair(hass, setup_entry)
+    two, _ = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     # a body can't pose as another watch
     res = await client.post(

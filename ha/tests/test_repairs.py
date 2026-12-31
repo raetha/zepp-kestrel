@@ -16,13 +16,7 @@ from custom_components.kestrel.repairs import (
     issue_id,
 )
 
-
-async def _pair(hass, client, name):
-    res = await client.post("/api/kestrel/pair", json={"watch_name": name})
-    pairing_id = (await res.json())["pairing_id"]
-    code = hass.config_entries.async_loaded_entries(DOMAIN)[0].runtime_data.pairings[pairing_id].code
-    res = await client.post("/api/kestrel/pair/confirm", json={"pairing_id": pairing_id, "code": code})
-    return await res.json()
+from .common import pair_over_http
 
 
 async def _fix(hass, iid):
@@ -37,8 +31,8 @@ async def test_a_quiet_watch_gets_a_notice_that_removes_it(
 ):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    old = await _pair(hass, client, "Old watch")
-    used = await _pair(hass, client, "Daily watch")
+    old = await pair_over_http(hass, client, "Old watch")
+    used = await pair_over_http(hass, client, "Daily watch")
     await client.get("/api/kestrel/sync", headers={TOKEN_HEADER: old["token"]})
 
     freezer.tick(timedelta(days=29))
@@ -78,7 +72,7 @@ async def test_a_watch_never_seen_counts_from_pairing_and_the_notice_clears_when
     hass, setup_entry, hass_client_no_auth, freezer: FrozenDateTimeFactory
 ):
     client = await hass_client_no_auth()
-    watch = await _pair(hass, client, "Test install")
+    watch = await pair_over_http(hass, client, "Test install")
     freezer.tick(timedelta(days=30, minutes=1))
     async_check_quiet(hass, setup_entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id(watch["watch_id"])) is not None
@@ -93,8 +87,8 @@ async def test_notices_go_with_their_watch_or_the_integration(
 ):
     watches = setup_entry.runtime_data
     client = await hass_client_no_auth()
-    a = await _pair(hass, client, "A")
-    b = await _pair(hass, client, "B")
+    a = await pair_over_http(hass, client, "A")
+    b = await pair_over_http(hass, client, "B")
     freezer.tick(timedelta(days=40))
     async_check_quiet(hass, setup_entry)
     assert len([i for i in ir.async_get(hass).issues if i[0] == DOMAIN]) == 2
