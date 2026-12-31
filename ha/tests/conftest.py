@@ -1,17 +1,15 @@
 """Fixtures for the Kestrel component tests."""
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.kestrel.const import DOMAIN
 
-pytest_plugins = "pytest_homeassistant_custom_component"
 
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Load custom_components/ from this repository."""
-    yield
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir):
+    """A fresh configuration folder per test, never one in the repository."""
+    return hass_tmp_config_dir
 
 
 @pytest.fixture
