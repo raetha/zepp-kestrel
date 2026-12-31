@@ -32,11 +32,11 @@ Detailed diagnostics now record what's needed to decide these (`docs/design.md` 
 
 ## Zepp's libraries and tools
 
-- **ZML 0.0.50 and Zeus CLI 1.10.3** (tried Dec 31, 2026, per-watch package about 196 kB today). ZML 0.0.50 on Zeus 1.9.3 doesn't build ("invalid property name"). Zeus 1.10.3 with today's ZML builds, 10% bigger; both together, 29% bigger. The phone part on an iPhone stays at the first build installed, so a watch with the new ZML would talk to a phone part with the old one: check on the emulator and on the real watch, before the first release or right after it, not in between. zepp-devkit's preview upload hooks into Zeus, so it needs checking on the new version too.
+- **ZML 0.0.50 and Zeus CLI 1.10.3** (tried Dec 31, 2026, per-watch package about 196 kB today). Planned for right after the first release, with a test on the owner's watch. ZML 0.0.50 on Zeus 1.9.3 doesn't build ("invalid property name"). Zeus 1.10.3 with today's ZML builds, 10% bigger; both together, 29% bigger. The phone part on an iPhone stays at the first build installed, so a watch with the new ZML would talk to a phone part with the old one: check on the emulator and on the real watch. Zeus 1.10.3 also puts the intermediate product back into the store's `.zab` (`docs/store.md`). zepp-devkit's preview upload hooks into Zeus, so it needs checking on the new version too.
 
-## Before the first release: more watches
+## More watches
 
-The emulator sweep (docs/development.md → "Checking other watch models"; results in `watch/models.json` and the README table) found every model on Zepp OS 4 or later working. Worth doing before the first release:
+The emulator sweep (docs/development.md → "Checking other watch models"; results in `watch/models.json` and the README table) found every model on Zepp OS 4 or later working. None of this holds up the first release, which lists the Zepp OS 3.x watches as not supported:
 
 - **Zepp OS 3.x watches** (Falcon, Cheetah round, square and Pro, T-Rex Ultra, Active). Their firmware crashes the whole watch when a screen calls one of the app's `async` functions. The fix changes form, not features: the same steps in the same order, so these watches would get the full app, limited only by their hardware (the Active has no gyroscope: no wrist flick, slightly less steady aim).
   1. First try having the build convert `async`/`await` into something the older firmware accepts, so the source stays as it is. Test on the Falcon image (about half an hour).
@@ -46,7 +46,6 @@ The emulator sweep (docs/development.md → "Checking other watch models"; resul
 - **Cheetah 2 Ultra** (Zepp OS 5): Zeus builds no package for the device IDs Zepp's docs give it (9961728, 9961729). The Balance 3's package (round 480, ZPS) also carries IDs no listed model claims (9978112, 9978113, 10486016–10486019, 11092224, 11092225); one may be the Ultra. Needs an emulator image or an owner to confirm.
 - **Not yet run in the emulator** (no usable image): Balance Ultra, Cheetah 2 Pro, T-Rex 3 Pro 48 mm. Each shares a package with a model that ran; rerun the sweep when Zepp publishes images.
 - **Sensors** marked "not confirmed" in the table: check the manufacturer's specifications.
-- **Store submission**: pick only the supported models when uploading the `.zab` (`docs/store.md`).
 
 ## The phone side on an iPhone
 
