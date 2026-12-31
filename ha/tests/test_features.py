@@ -1,10 +1,10 @@
 """Twist volume with its limits, actions as virtual spots, the paint map, and the newer settings."""
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
-from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.helpers import area_registry as ar
 from pytest_homeassistant.common import async_mock_service
 
-from custom_components.kestrel.const import DOMAIN, TOKEN_HEADER
+from custom_components.kestrel.const import TOKEN_HEADER
 from custom_components.kestrel.paintmap import render
 from custom_components.kestrel.watchdata import clean_paints, clean_settings, settings_of
 

@@ -26,13 +26,13 @@ args = ap.parse_args()
 
 install = f"""Kestrel has two parts, released together under one version: update both.
 
-**1. The Home Assistant integration:** install with HACS (⋮ → Custom repositories → `{GITHUB}`, type Integration), or extract `kestrel.zip` from this release into `custom_components/kestrel/` in your Home Assistant config folder, then restart and add the Kestrel integration (Settings → Devices & services).
+**1. The Home Assistant integration:** in Home Assistant 2026.11 or later, Settings → Marketplace → Add from link → `{GITHUB}` (in HACS on older versions: ⋮ → Custom repositories, type Integration), or extract `kestrel.zip` from this release into `custom_components/kestrel/` in your Home Assistant config folder, then restart and add the Kestrel integration (Settings → Devices & services).
 
 **2. The watch app:** from the Zepp app's store (search for Kestrel), or from the [install page](https://{PAGES}/): pick your watch and scan its QR code in the Zepp app (Profile → your watch → Developer Mode → scan; turn on Developer Mode under Profile → Settings → About by tapping the logo 7 times). The packages for every watch are attached below.
 
 **Pair:** with your phone on the home Wi-Fi, open Kestrel on the watch → Pair with HA, pick your Home Assistant and type the 6-digit code it shows.
 
 More: [README]({GITHUB}#readme)"""
-intro = f"**Test build {args.test_build}** of Kestrel from `dev`, for trying what's coming. The Home Assistant integration: in HACS, enable and turn on Kestrel's **Pre-release** switch (disabled by default); HACS then offers this build as an update, and Home Assistant shows its version. The watch app: install it from the [test-build page](https://{PAGES}/dev/)."
+intro = f"**Test build {args.test_build}** of Kestrel from `dev`, for trying what's coming. The Home Assistant integration: on Kestrel's device page in the Marketplace (or HACS), enable its **Pre-release** switch (disabled by default) and turn it on; this build is then offered as an update, and Home Assistant shows its version. The watch app: install it from the [test-build page](https://{PAGES}/dev/)."
 
 print(notes(component("kestrel", REPO).changelog, args.version, install, args.test_build, intro))

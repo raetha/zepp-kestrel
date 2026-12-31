@@ -43,7 +43,7 @@ async def test_paints_can_be_trimmed_removed_and_reassigned(hass, setup_entry):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert watches.paints(watch["id"])["light.desk"] == [SPOT]
 
-    result = await _step(hass, await _step(hass, await _watch_menu(hass, setup_entry), {"next_step_id": "paints"}), {"device": "light.desk", "action": "remove_last"})
+    await _step(hass, await _step(hass, await _watch_menu(hass, setup_entry), {"next_step_id": "paints"}), {"device": "light.desk", "action": "remove_last"})
     assert "light.desk" not in watches.paints(watch["id"])  # the last spot: the device goes
 
     result = await _step(hass, await _watch_menu(hass, setup_entry), {"next_step_id": "paints"})
@@ -153,7 +153,7 @@ async def test_devices_for_watches_narrow_what_they_can_use(hass, setup_entry, h
 
     # choosing nothing offers everything again
     result = await _step(hass, await _open(hass, setup_entry), {"next_step_id": "offered"})
-    result = await _step(hass, result, {})
+    await _step(hass, result, {})
     await hass.async_block_till_done()
     body = await (await client.get("/api/kestrel/targets", headers=h)).json()
     assert "lock.door" in {t["id"] for t in body["targets"]}

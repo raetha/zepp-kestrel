@@ -23,6 +23,17 @@ Detailed diagnostics now record what's needed to decide these (`docs/design.md` 
 - **Room probabilities instead of a pick.** Weight other rooms' spots by how well each room matched instead of all-or-half. A probability model was right more often in one home's held-out scans (12 of 18 against a few) but also confidently wrong more often; retest after recalibrating with Bermuda's proxies in place.
 - **Floors from the barometer.** Relative air pressure tells floors apart within minutes, but weather moves it by several metres' worth over hours: it would need a reference (a pressure sensor in Home Assistant).
 
+## Home Assistant side
+
+- **Which addresses count as home.** Home Assistant's own test for a local address (loopback, private and link-local) is what Kestrel uses, so a phone at home that reaches Home Assistant over a public IPv6 address is refused, and so is one on Tailscale (100.64.0.0/10). For IPv6, comparing with the networks Home Assistant itself is on (`network.async_get_adapters`) would let in exactly the home's own prefix. For Tailscale, the range is also what some internet providers use between customers, so it should be a choice in Configure, off by default. Both loosen the rule that keeps a lost watch or phone from working from outside: decide with the owner.
+- **An event entity per watch** for triggers, next to the `kestrel_fired` event: easier to pick in the automation editor, and it shows in the logbook. Last triggered would stay, since its state is the device.
+- **"Matches the watch" on the Phone app version sensor.** On an iPhone the phone part usually runs an older build, so `matches_watch: false` is normal and means nothing to act on. Report whether the phone part is too old for the watch instead, or drop the attribute.
+- **Translations.** The watch app and the integration are English only. The integration's forms, entities and errors already go through Home Assistant's translations; a few texts are built in code (spot counts and "removed" in Configure's lists, the paint map's titles, the pairing notification, and the messages the watch shows from Home Assistant). The watch app has its texts in the pages: Zepp OS has a translation system (`getText`), and each language needs checking on the round screen.
+
+## Zepp's libraries and tools
+
+- **ZML 0.0.50 and Zeus CLI 1.10.3** (tried Dec 31, 2026, per-watch package about 196 kB today). ZML 0.0.50 on Zeus 1.9.3 doesn't build ("invalid property name"). Zeus 1.10.3 with today's ZML builds, 10% bigger; both together, 29% bigger. The phone part on an iPhone stays at the first build installed, so a watch with the new ZML would talk to a phone part with the old one: check on the emulator and on the real watch, before the first release or right after it, not in between. zepp-devkit's preview upload hooks into Zeus, so it needs checking on the new version too.
+
 ## Before the first release: more watches
 
 The emulator sweep (docs/development.md → "Checking other watch models"; results in `watch/models.json` and the README table) found every model on Zepp OS 4 or later working. Worth doing before the first release:

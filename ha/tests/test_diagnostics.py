@@ -6,7 +6,6 @@ from datetime import timedelta
 from freezegun.api import FrozenDateTimeFactory
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_capture_events
 
 from custom_components.kestrel.const import DOMAIN, EVENT_PROBE, PROBES_MAX_AGE, TOKEN_HEADER
@@ -75,7 +74,7 @@ async def test_options_keep_and_set_detailed_diagnostics(hass, setup_entry):
     result = await hass.config_entries.options.async_init(setup_entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "watch"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
-    result = await hass.config_entries.options.async_configure(
+    await hass.config_entries.options.async_configure(
         result["flow_id"],
         {"gesture_enabled": True, "gesture_kind": "flick", "room_source": "watch", "dwell_enabled": False,
          "dwell_seconds": 3, "detailed_diagnostics": True},

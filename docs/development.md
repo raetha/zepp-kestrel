@@ -19,7 +19,7 @@ This is the canonical guide for the repository. Read it before changing anything
 | `CHANGELOG.md` | Kestrel's version history (watch app and integration, one version); its sections become release notes. |
 | `DRAFT` | Keeps Kestrel from being released until the owner says the first release is ready. |
 | `hacs.json` | HACS metadata for installing the component as a custom repository. |
-| `tools/` | Packaging, release and site helpers, diagnostics replay (`replay.mjs`), `emu/` (the emulator) and `compat/` (a sweep over watch models' emulator images). |
+| `tools/` | Packaging, release and site helpers, diagnostics replay (`replay.mjs`), `emu_check.sh` (every screen on the emulator), `store/` (the store's images) and `compat/` (a sweep over watch models' emulator images). |
 | `docs/` | This guide, `design.md`, `audits.md`, `backlog.md` and `store.md` (Zepp store submission). |
 | `PRIVACY.md` | The privacy statement (README and the Zepp store). |
 | `watch/docs/store/` | The Zepp store listing (`listing.md`), icon and screenshots (`tools/store/`). |
@@ -38,7 +38,7 @@ uv pip install --python .venv/bin/python -r ha/requirements_test.txt
 
 ## Everyday loop
 
-1. Change code in `watch/`. Keep logic that doesn't need the Zepp runtime in `watch/lib/` (or `lib/` if it is generic, see "Licensing") with tests.
+1. Change code in `watch/`. Keep logic that doesn't need the Zepp runtime in `watch/lib/`, with tests.
 2. `npm test`, and for component changes `cd ha && ../.venv/bin/pytest -q`.
 3. `npm run build` (or `cd watch && zeus build`) to check it compiles.
 4. Run it on the emulator (below): open the screens you changed, look at screenshots, and check `tools/.emu/serial.log` for `Mini Program Error`.
@@ -85,7 +85,9 @@ We aim for the [integration quality scale](https://developers.home-assistant.io/
 - Tests run with HA's deprecation checks, which raise on deprecated APIs (for example `async_get_device` and `DeviceEntry.config_entries`, replaced in 2026 by `async_get_device_by_identifier` and `config_entry_id`). Fix them rather than silencing them.
 - Coverage stays at or above 95% (CI fails below).
 - Strings live in `strings.json`, copied to `translations/en.json` (custom integrations load translations from there).
-- The manifest has no `categories` yet, so HACS validation warns about it. The hassfest image CI runs (the latest stable HA, 2026.10) rejects the key; HA's development branch accepts it. Once a stable HA release accepts it, add `"categories": ["buttons_remotes"]` (allowed values: https://contributors.home-assistant.io/core/integrations/categories/).
+- The manifest's `categories` and `connectivity` are what the Marketplace sorts and filters by ([allowed values](https://contributors.home-assistant.io/core/integrations/categories/)).
+- **The oldest Home Assistant that works is in `hacs.json`** (2026.8: pairing needs its device registry). The tests run on the newest; when using a newer API, run them on the minimum too (a scratch virtual environment with that version of `pytest-homeassistant-custom-component`) and raise it, in the README as well, if they fail.
+- **Answer a watch within two seconds** (`FIRE_ANSWER_WITHIN`): the phone part gives up on an address after 2.5 s, tries the next one, and repeats the command. `run_once()` in `watches.py` makes a repeat join the command it repeats.
 
 **Options-flow menu titles take no placeholders.** Home Assistant's frontend fills `{placeholders}` in a menu's description and its options, but not in an options-flow menu step's title: a title of `{watch}` showed "Translation [formatjs Error: MISSING_VALUE…]" on a real install, though the flow passed the value (and tests can't see it). Keep titles plain.
 
@@ -96,7 +98,7 @@ We aim for the [integration quality scale](https://developers.home-assistant.io/
 One-time setup (Linux x86_64, about 5 minutes, about 240 MB from Zepp's CDN into `tools/.emu/`, which isn't committed):
 
 ```bash
-apt-get update && apt-get install -y libvte-2.91-0 libaio1t64 xvfb xdotool
+apt-get update && apt-get install -y libvte-2.91-0 libaio1t64 libsdl2-2.0-0 xvfb xdotool
 zepp-devkit emu setup
 zepp-devkit emu start                  # boots in about 40 s
 ```
@@ -122,6 +124,10 @@ What the emulator can and can't tell you:
 - **Startup log line.** Every launch logs `Mini Program Error TypeError: cannot set property 'exports' of undefined` from `app.js`, after ZML's `BaseApp` has registered the app. Everything keeps working. Check whether the real watch logs it too.
 - `zeus build` converts images to the watch's compressed format, which the emulator can't decode. `zepp-devkit emu install` swaps the original PNGs back in for the emulator only.
 
+### The emulator on GitHub
+
+Where Zepp's servers can't be reached (most sessions), run the **Emulator check** workflow (`.github/workflows/emulator.yml`) on the branch to check, by hand: `gh api -X POST repos/raetha/zepp-kestrel/actions/workflows/emulator.yml/dispatches -f ref=<branch>`. It runs `tools/emu_check.sh`: every screen with a pretend phone, again with 1000 devices and long names, and with no phone. Each screen is a `SHOT <name> <base64 JPEG>` line in the job log, followed by the firmware's errors; an error fails the run. The `model` input also sweeps one other watch model.
+
 ### Zeus behind a proxy
 
 Zeus CLI 1.9.3 bundles axios 1.8, which sends plain-HTTP requests to an HTTPS proxy and fails with a 405. Upgrade it inside the global install:
@@ -143,19 +149,19 @@ cd "$(npm root -g)/@zeppos/zeus-cli" && npm i axios@latest --no-save
 Day to day:
 
 1. Claude runs `dev`: small, settled changes go straight onto it, and `dev` must stay releasable.
-2. Anything exploratory or larger starts on `try/<topic>` with a pull request into `dev`, so CI runs first. If it's adopted, Claude squash-merges it into `dev` (one commit with a clear message) once CI is green; a change that needs the owner's decision waits on its branch until they've seen it. If it's dropped, delete the branch and note the idea in `docs/design.md`.
+2. Anything exploratory or larger starts on `try/<topic>` with a pull request into `dev`, so CI runs first. If it's adopted, Claude squash-merges it into `dev` (one commit with a clear message) once CI is green; a change that needs the owner's decision waits on its branch until they've seen it. Never open a draft pull request (a session can't mark one ready). If it's dropped, delete the branch and note the idea in `docs/design.md`.
 3. Each adopted change adds a line under `## [Unreleased]` in `CHANGELOG.md`, written for someone installing Kestrel, under **Watch app** or **Home Assistant integration** (a change to both says so).
+4. After each push to `dev`, check that its CI run passed, scheduled runs since the last look included (`gh api "repos/raetha/zepp-kestrel/actions/runs?branch=dev"`): a failed run publishes no test build, and lets the preview QR code expire. Then test on the watch from the test-build page.
+5. A change taken from someone else's pull request or issue credits them in its changelog line: `thanks to @login ([#N](link))`.
 
 **One version for both parts.** The watch app and the integration are released together under one version (`watch/app.json`, `watch/lib/version.js` and `custom_components/kestrel/manifest.json` hold the same `X.Y.Z`; CI checks), with one changelog and one tag, `X.Y.Z`. A release that changes only one part still bumps the shared version; its notes say which part changed. `dev` holds the expected next version: with the first change after a release, set it to what that change calls for under semver, and raise it when a later change calls for more. Changes users don't get (docs, CI, tooling) don't move it.
-4. Test on the watch from the test-build page after each push to `dev`.
 
 Releasing (only when the owner asks):
 
 1. On `dev`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (with a fresh empty `## [Unreleased]` above it) and check the version is `X.Y.Z` everywhere (`watch/app.json`: `version.name`, with `version.code` + 1; `watch/lib/version.js`; `custom_components/kestrel/manifest.json`). For the first release, also delete `DRAFT`; the `[Unreleased]` section is already written as first-release notes. Check the notes as they'll appear: `python3 tools/release_notes.py X.Y.Z`.
 2. Open a pull request from `dev` into `main`, titled with what it releases ("Kestrel 0.2.0"). The description is the new changelog section.
 3. The owner squash-merges it, keeping the title as the commit message and the changelog section as its body.
-4. CI on `main` creates the release (tag `X.Y.Z`, no leading "v" since HACS shows tag names, with the watch app's `.zpk`, `.zab` and per-watch packages, and `kestrel.zip` for the integration, which HACS offers: see "The integration's releases and HACS"), then resets `dev` to `main` (the `sync-dev` job) if `dev` has no newer work. If it does, reset by hand once that work is released: `git checkout dev && git reset --hard origin/main && git push --force-with-lease`.
-
+4. CI on `main` creates the release (tag `X.Y.Z`, no leading "v" since HACS shows tag names, with the watch app's `.zpk`, `.zab` and per-watch packages, and `kestrel.zip` for the integration, which HACS offers: see "The integration's releases and HACS"), deletes the integration's test builds, then resets `dev` to `main` (the `sync-dev` job) if everything on `dev` was in the pull request. If it does, reset by hand once that work is released: `git checkout dev && git reset --hard origin/main && git push --force-with-lease`.
 5. Submit the release's `.zab` to the Zepp store: [docs/store.md](store.md) (the listing text, images, permissions and privacy statement are ready in `watch/docs/store/`).
 
 Where the changelog shows up: each GitHub release's notes are its changelog section plus install steps for both parts (`tools/release_notes.py`), and HACS shows those for the integration; the install page shows the latest release's section ("What's new"); the test-build page and the integration's dev pre-releases show the `[Unreleased]` section; the store's update notes are copied from the release notes by hand.
@@ -183,7 +189,7 @@ Repository settings (owner, one time):
 
 `.github/workflows/build.yml`:
 
-- **Every push and pull request:** `zepp-devkit release-plan` (fails if the three version files disagree or, once `DRAFT` is gone, if the changelog has no section for the release: `[Unreleased]` is enough on `dev`, `main` and pull requests into it need `## [X.Y.Z]`), `npm test`, a Zeus build of the watch app, the HA component's tests with at least 95% coverage (`ha-tests`, Python 3.14), and `validate`: Home Assistant's hassfest and the HACS repository checks.
+- **Every push and pull request:** `zepp-devkit release-plan` (fails if the three version files disagree or, once `DRAFT` is gone, if the changelog has no section for the release: `[Unreleased]` is enough on `dev`, `main` and pull requests into it need `## [X.Y.Z]`), `npm test`, a Zeus build of the watch app, the HA component's tests with at least 95% coverage (`ha-tests`, Python 3.14; `test_workflows.py` there checks the workflows' own rules), and `validate`: Home Assistant's hassfest and the HACS repository checks.
 - **On `main`, when the `X.Y.Z` tag doesn't exist yet:** creates the tag and a GitHub release, with notes from the changelog plus install instructions (`tools/release_notes.py`). The integration's dev pre-releases (each push to `dev`) carry the changelog's `[Unreleased]` section.
 - **`CI passed`:** a gate job that passes only when every check above did; it's the one status check the `main` ruleset requires, so jobs can change without touching the ruleset. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git.
 - **Every push to `main` or `dev`, and every 5 days (schedule):** builds the DEV test build from the tip of `dev` and redeploys the Pages site. The schedule runs the default branch's copy of the workflow (`dev` here) and exists to keep the preview QR code valid (`preview-check` fails the run if the upload didn't happen). The public install page only ever offers released versions.
@@ -193,7 +199,7 @@ Repository settings (owner, one time):
 HACS installs the integration from `kestrel.zip` (`hacs.json`: `zip_release`), which `tools/package_ha.py` builds with the integration's files at the zip's root (HACS extracts it into `custom_components/kestrel/`). HACS's download count is that asset's.
 
 - HACS treats the newest non-pre-release as the integration's latest version; every release carries `kestrel.zip` built from that commit.
-- Each push to `dev` publishes a `<version>-dev.<run>` pre-release (the next patch once the current version is tagged) with `kestrel.zip`, its `manifest.json` stamped with that version so Home Assistant and diagnostics show it. HACS offers it once Kestrel's **Pre-release** switch entity (created by HACS, disabled by default) is enabled and on.
+- Each push to `dev` publishes a `<version>-dev.<run>` pre-release (the next patch once the current version is tagged) with `kestrel.zip`, its `manifest.json` stamped with that version so Home Assistant and diagnostics show it. HACS offers it once Kestrel's **Pre-release** switch entity (on its device page in the Marketplace or HACS, disabled by default) is enabled and on.
 
 ### Test builds
 
@@ -247,8 +253,8 @@ The release QR code (`watch/docs/install-qr.png`) encodes `zpkd1://raetha.github
 
 ## Audits
 
-Quality scale, performance and security reviews are in [audits.md](audits.md), which starts with the checklist for a full review: open pull requests (Dependabot's included), security alerts, tests, the quality scale, the security design, workflows and leftovers. Repeat it before each release.
+Quality scale, performance and security reviews are in [audits.md](audits.md), which starts with the checklist for a full review. Repeat it before each release.
 
 ## Licensing
 
-MIT for everything (`LICENSE`), like Home Assistant and most of its ecosystem: anyone may use, change and share the code, commercially too. Forks are asked (README) to use another name and icon. Until 2026-10 the watch app was CC BY-NC-SA 4.0, with generic helpers in a separate MIT `lib/`; that split is gone and the helpers live in `watch/lib/`.
+MIT for everything (`LICENSE`), like Home Assistant and most of its ecosystem: anyone may use, change and share the code, commercially too. Forks are asked (README) to use another name and icon. The libraries bundled into the watch app keep their own licences (`THIRD-PARTY-NOTICES.md`): add one there with each new dependency.

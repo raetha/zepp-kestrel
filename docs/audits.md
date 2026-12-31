@@ -1,115 +1,56 @@
 # Audits
 
-Quality scale, performance and security reviews of every part of Kestrel: the
-watch app (`watch/page`, `watch/lib`), the phone side service (`watch/lib/side.js`,
-`watch/lib/ha-client.js`), the settings page (`watch/setting`), the Home
-Assistant integration (`custom_components/kestrel`) and CI. Repeat before each
-release, and whenever asked for a full review; record what changed below.
+Quality scale, performance and security reviews of every part of Kestrel: the watch app (`watch/page`, `watch/lib`), the phone side service (`watch/lib/side.js`, `watch/lib/ha-client.js`), the settings page (`watch/setting`), the Home Assistant integration (`custom_components/kestrel`) and CI. Repeat before each release, and whenever asked for a full review; record what changed below.
 
 ## Checklist for a full review
 
-1. **Open pull requests**, Dependabot's especially (`gh api "repos/raetha/zepp-kestrel/pulls?state=open"`;
-   sessions have the REST API, not GraphQL, so `gh pr list` fails). For each: read the diff;
-   check its CI run passed (`gh api repos/raetha/zepp-kestrel/commits/<sha>/check-runs`);
-   for a GitHub Action, check the pinned commit is the tag it claims
-   (`git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>`) or, for a branch pin,
-   what changed (`git log <old>..<new>` in a clone); for a Python or npm package, its release
-   notes. Squash-merge good ones into `dev` (`gh api -X PUT repos/raetha/zepp-kestrel/pulls/<n>/merge
-   -f merge_method=squash`); never into `main`. Record any held back, and why.
-2. **Security alerts.** Sessions can't read the repository's code scanning, Dependabot or secret
-   scanning alerts (403): ask the owner for their titles, and run the same checks here: CodeQL
-   (the bundle from `github/codeql-action` releases; `codeql database create --build-mode=none`
-   over a copy of the tracked files only, then `database analyze` with the
-   `<language>-security-and-quality` suites for actions, javascript and python), `npm audit`, and
-   `pip-audit -r tools/requirements.txt` (and `-r ha/requirements_test.txt`, whose pins inside
-   Home Assistant core are test-only).
-3. **Tests:** `npm test`; `cd ha && ../.venv/bin/pytest -q --cov=custom_components.kestrel`
-   (≥95%); `mypy --config-file ha/mypy.ini custom_components/kestrel`; `ruff check` (no new
-   findings); `zeus build`; the emulator (Home, Sync, More open with no new errors in the log).
-4. **Quality scale:** every rule in `quality_scale.yaml` still true of the code.
-5. **Security of the design:** home network only (`_from_home` on every endpoint), only offered
-   devices fire, every watch-sent value cleaned (`watchdata.py`), the relay's limits
-   (`relayable()`), diagnostics safe to post publicly (tokens, addresses, hardware ids redacted;
-   Bluetooth addresses pseudonymised), nothing secret in logs (CI masks the Zepp login; never
-   print the Zepp app's log, which holds the pairing token).
-6. **Workflows:** `contents: read` at the top, write only where a job needs it, actions pinned to
-   commits, no `${{ }}` expansions inside `run:` scripts, secrets only on pushes (never forks).
-7. **Leftovers:** finished experiments, compatibility with builds nobody runs any more (no
-   backward compatibility before the first release), unused code (CodeQL's "unused" findings),
-   stale comments and docs (`CLAUDE.md`, `docs/development.md`, README troubleshooting).
-8. **Record it:** a dated section below, and changelog lines for anything users notice.
+The steps are the `repo-review` skill's; this list adds what's particular to Kestrel.
+
+1. **Open pull requests and outdated versions.** For each pull request: its diff, its CI run (`gh api repos/raetha/zepp-kestrel/commits/<sha>/check-runs`), and for an action pinned to a branch (hassfest), what changed since. Then what Dependabot doesn't track: `npm outdated`, the Zeus CLI (`build.yml`, `emulator.yml`, `CLAUDE.md`, `docs/development.md`), zepp-devkit, Python versions. ZML and Zeus go together: a new ZML may not build on an old Zeus, and either can grow the package (compare sizes) and changes how the watch talks to a phone part that, on an iPhone, stays at its first build.
+2. **Security alerts.** Dependabot's can be read in some sessions (`gh api "repos/raetha/zepp-kestrel/dependabot/alerts?state=open"`); code scanning and secret scanning can't (403), so ask the owner for their titles and run CodeQL here (the `codeql-bundle` release of github/codeql-action; `codeql database create --build-mode=none` over `git archive HEAD`; the `<language>-security-and-quality` suites for actions, javascript and python). Also `npm audit`, `pip-audit -r tools/requirements.txt`, and `ha/requirements_test.txt` (test-only).
+3. **Tests:** `npm test`; `cd ha && ../.venv/bin/pytest -q --cov=custom_components.kestrel` (≥95%); `mypy --config-file ha/mypy.ini custom_components/kestrel`; `ruff check --select F,B,UP custom_components ha/tests tools`. CI's runs on `dev` since the last review, scheduled ones included. The tests on the minimum Home Assistant in `hacs.json` as well as the newest.
+4. **The app on the emulator:** the Emulator check workflow (`docs/development.md` → "The emulator on GitHub"): look at every screen, with the full house's long names; no errors in the firmware's log. If screens changed, redo the store's and README's pictures (`docs/store.md`).
+5. **Performance**, against the figures in the last review:
+   - Home Assistant's side: `cd ha && KESTREL_BENCHMARK=1 ../.venv/bin/pytest -q -s tests/test_benchmark.py` (a large home: 1000 devices, full paints and probe store).
+   - Watch: package sizes (in the CI run's summary), bytes per sync, what runs per aim tick, and battery per hour of pointing from real diagnostics (`tools/replay.mjs`).
+6. **Quality scale:** every rule in `quality_scale.yaml` still true of the code, and Home Assistant's own changes since (the [contributors' blog](https://contributors.home-assistant.io/blog/)).
+7. **Security of the design:** home network only (`_from_home` on every endpoint), only offered devices fire, every watch-sent value cleaned (`watchdata.py`), the relay's limits (`relayable()`), diagnostics safe to post publicly (tokens, addresses, hardware ids redacted; Bluetooth addresses pseudonymised), nothing secret in logs (CI masks the Zepp login; never print the Zepp app's log, which holds the pairing token).
+8. **Upstream:** Home Assistant's releases, [zeppos-docs](https://github.com/zepp-health/zeppos-docs), ZML, and the report on the phone part ([zeppos-samples#91](https://github.com/zepp-health/zeppos-samples/issues/91)).
+9. **Workflows and `repo-workflow`:** `ha/tests/test_workflows.py` checks permissions, pins, scripts, credentials and the gate; compare the rest with the current skill.
+10. **Leftovers and docs:** finished experiments, compatibility with builds nobody runs any more (none before the first release), unused code (CodeQL's "unused" findings), stale comments and docs (`CLAUDE.md`, `docs/`, README, `PRIVACY.md`, the store listing).
+11. **Record it:** a dated section below naming every step with its outcome, and changelog lines for anything users notice.
 
 ## 2026-11-01: review after the test-install experiments
 
-- **GitHub security alerts.** The repository's alerts aren't readable from a session,
-  so CodeQL 2.23.3 ran locally over the tracked files (actions, javascript, python;
-  security-and-quality suites). Fixed: an "incomplete URL substring sanitization" pair
-  in a test (`m1.test.mjs`, now an exact comparison) and an unused import. Left: the
-  emulator tool sends a local file to the local emulator (now `zepp-devkit emu`, by
-  design), and the settings page's `Text(...)` calls look like the DOM's `Text` to
-  CodeQL. `npm audit`: no vulnerabilities; `pip-audit` on `tools/requirements.txt`:
-  none. The HA test harness pins an older Pillow and uv inside Home Assistant core
-  (test-only, never shipped).
-- **Leftovers removed:** the watch's fallback to asking an old phone side by name
-  (every phone side since build 79 relays), Home Assistant's "older (not reported)"
-  phone version and the `s=` sync parameter, the bridge-install experiment (its first
-  run published the Zepp app's log, with the pairing token, in a public Actions log;
-  the logs were deleted and re-pairing replaces the token), and our own `.zpk` QR codes on the
-  test page whenever a Zepp preview exists.
-- **Relay:** the phone side's logic moved to `watch/lib/side.js` and is now tested in
-  Node (`watch/test/side.test.mjs`): status and build, relaying with the token and
-  `X-Kestrel-Side`, refusing other paths, methods and bodies over 100 kB (both
-  sides check: `relayable()`), unpairing on 401, the settings page's copies, and
-  storage that fails never failing a request.
-- **Tokens:** a watch not heard from in 30 days gets a Repairs notice whose fix removes
-  it and its token (`repairs.py`; `repair-issues` is now done).
-- **Workflows:** top-level `contents: read`, write only where a job needs it, every
-  action pinned to a commit, no `${{ }}` expansions inside `run:` scripts.
+- **GitHub security alerts.** The repository's alerts aren't readable from a session, so CodeQL 2.23.3 ran locally over the tracked files (actions, javascript, python; security-and-quality suites). Fixed: an "incomplete URL substring sanitization" pair in a test (`m1.test.mjs`, now an exact comparison) and an unused import. Left: the emulator tool sends a local file to the local emulator (now `zepp-devkit emu`, by design), and the settings page's `Text(...)` calls look like the DOM's `Text` to CodeQL. `npm audit`: no vulnerabilities; `pip-audit` on `tools/requirements.txt`: none. The HA test harness pins an older Pillow and uv inside Home Assistant core (test-only, never shipped).
+- **Leftovers removed:** the watch's fallback to asking an old phone side by name (every phone side since build 79 relays), Home Assistant's "older (not reported)" phone version and the `s=` sync parameter, the bridge-install experiment (its first run published the Zepp app's log, with the pairing token, in a public Actions log; the logs were deleted and re-pairing replaces the token), and our own `.zpk` QR codes on the test page whenever a Zepp preview exists.
+- **Relay:** the phone side's logic moved to `watch/lib/side.js` and is now tested in Node (`watch/test/side.test.mjs`): status and build, relaying with the token and `X-Kestrel-Side`, refusing other paths, methods and bodies over 100 kB (both sides check: `relayable()`), unpairing on 401, the settings page's copies, and storage that fails never failing a request.
+- **Tokens:** a watch not heard from in 30 days gets a Repairs notice whose fix removes it and its token (`repairs.py`; `repair-issues` is now done).
+- **Workflows:** top-level `contents: read`, write only where a job needs it, every action pinned to a commit, no `${{ }}` expansions inside `run:` scripts.
 - **Dependabot pull requests** (reviewed the next morning; missed in the first pass):
   #2 `actions/setup-python` 7.0.0 → 7.1.0 (pin matches the v7.1.0 tag), #3 hassfest
-  pinned to a newer `home-assistant/actions` master commit (the only change there is in
-  `helpers/version-push`, which we don't use), #4 `pytest-homeassistant-custom-component`
-  0.13.373 → 0.13.375 (test harness). CI green on each; all three merged into `dev`.
+  pinned to a newer `home-assistant/actions` master commit (the only change there is in `helpers/version-push`, which we don't use), #4 `pytest-homeassistant-custom-component` 0.13.373 → 0.13.375 (test harness). CI green on each; all three merged into `dev`.
 
 ## 2026-10-31: the phone side became a relay
 
-The watch now builds its Home Assistant requests (`watch/lib/ha-api.js`) and the
-phone side relays them (`METHOD.RELAY` in `watch/lib/side.js`). Checked: the
-relay only sends to the paired Home Assistant's home-network addresses (unchanged
-`component()`), only paths under `/api/kestrel/` with GET or POST, and refuses `..`,
-encoded dots, slashes and backslashes, whitespace and `#` (`relayable()`, tested), so
-a watch can't use the phone's token, or the phone, to reach Home Assistant's own API
-or anything else. Every Home Assistant endpoint still checks the token, the home
-network and each value as before; repeated fires are still dropped (by `seq`, in
-Home Assistant). The `X-Kestrel-Side` header is a build string, cut to 40 characters.
+The watch now builds its Home Assistant requests (`watch/lib/ha-api.js`) and the phone side relays them (`METHOD.RELAY` in `watch/lib/side.js`). Checked: the relay only sends to the paired Home Assistant's home-network addresses (unchanged `component()`), only paths under `/api/kestrel/` with GET or POST, and refuses `..`, encoded dots, slashes and backslashes, whitespace and `#` (`relayable()`, tested), so a watch can't use the phone's token, or the phone, to reach Home Assistant's own API or anything else. Every Home Assistant endpoint still checks the token, the home network and each value as before; repeated fires are still dropped (by `seq`, in Home Assistant). The `X-Kestrel-Side` header is a build string, cut to 40 characters.
 
 ## 2026-10-24
 
 ### Quality scale
 
-All 54 rules (developers.home-assistant.io → Integration quality scale → Rules)
-checked against the code; the result is in `custom_components/kestrel/quality_scale.yaml`.
-Every rule is done or exempt with a reason; none is left to do.
+All 54 rules (developers.home-assistant.io → Integration quality scale → Rules) checked against the code; the result is in `custom_components/kestrel/quality_scale.yaml`. Every rule is done or exempt with a reason; none is left to do.
 
 Done in this audit:
 
-- Documentation (README → "The Home Assistant integration"): use cases, supported
-  devices and functions, events (triggers), automation examples, how data updates,
-  known limitations, troubleshooting, removal.
-- `action-exceptions`, `exception-translations`: entity actions on a watch that was
-  unpaired raise a translated `HomeAssistantError`.
+- Documentation (README → "The Home Assistant integration"): use cases, supported devices and functions, events (triggers), automation examples, how data updates, known limitations, troubleshooting, removal.
+- `action-exceptions`, `exception-translations`: entity actions on a watch that was unpaired raise a translated `HomeAssistantError`.
 - `entity-device-class`: the instant-toggle delay is a duration.
 - `entity-disabled-by-default`: the gesture threshold numbers.
-- `strict-typing`: `mypy --strict` passes (`ha/mypy.ini`) and runs in CI. Home
-  Assistant 2026.10 types forms with probatio (voluptuous is aliased to it); config
-  flow schemas go through one loosely typed helper so 2026.1+ keeps working.
-- Every setting the watch syncs has an entity or (for lists of entities) a
-  Configure field.
+- `strict-typing`: `mypy --strict` passes (`ha/mypy.ini`) and runs in CI. Home Assistant 2026.10 types forms with probatio (voluptuous is aliased to it); config flow schemas go through one loosely typed helper so 2026.1+ keeps working.
+- Every setting the watch syncs has an entity or (for lists of entities) a Configure field.
 
-Exempt, with reasons in the file: service actions (none of its own), polling and
-`log-when-unavailable` (watches push), discovery (watches find Home Assistant),
-reauthentication and reconfiguration (nothing to re-enter), async dependency and
-web session (no library, no client).
+Exempt, with reasons in the file: service actions (none of its own), polling and `log-when-unavailable` (watches push), discovery (watches find Home Assistant), reauthentication and reconfiguration (nothing to re-enter), async dependency and web session (no library, no client).
 
 ### Performance
 

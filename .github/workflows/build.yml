@@ -101,6 +101,11 @@ jobs:
           cp watch/dist/*.zab "out/watch/kestrel-$version.zab"
           zepp-devkit packages watch/dist out/packages --prefix kestrel
           (cd out/packages && zip -q "../watch/kestrel-$version-packages.zip" ./*)
+          # what a watch downloads and stores, to compare between reviews (docs/audits.md)
+          {
+            echo "### Watch packages"
+            stat -c '%s %n' out/packages/*.zpk | sort -n | awk '{ n = split($2, p, "/"); printf "- %s: %.1f kB\n", p[n], $1 / 1000 }'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

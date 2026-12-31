@@ -148,6 +148,11 @@ async function runModel(model, built) {
 const list = JSON.parse(execFileSync('curl', ['-fsSL', LIST]).toString());
 const built = builtSources();
 const wanted = process.argv.slice(2);
+const unknown = wanted.filter((name) => !list.some((m) => m.modelName === name));
+if (unknown.length) {
+  console.error(`not in Zepp's emulator list: ${unknown.join(', ')}. It has: ${list.map((m) => m.modelName).join(', ')}`);
+  process.exit(1);
+}
 for (const model of list) {
   if (wanted.length && !wanted.includes(model.modelName)) continue;
   if (!wanted.length && !model.device.some((d) => built.has(d))) {

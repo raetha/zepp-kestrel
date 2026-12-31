@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Also sweep one other watch model (its name in Zepp's emulator list, such as: Amazfit Bip 6)"
+        description: "Also sweep one other watch model (its name in Zepp's emulator list, such as: Bip 6)"
         default: ""
 
 permissions:

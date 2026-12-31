@@ -13,7 +13,7 @@ Adapted from raetha/zepp-watch-faces.
 """
 import html
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from zepp_devkit.changelog import section as _section, to_html
@@ -70,7 +70,7 @@ notes = section("Unreleased")
 if notes:
     cards.append(f'''<section class="notes"><h2>Changes since the last release</h2>
 {to_html(notes)}</section>''')
-stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 dev.mkdir(parents=True, exist_ok=True)
 (dev / "index.html").write_text(f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">

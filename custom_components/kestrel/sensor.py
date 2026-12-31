@@ -44,7 +44,7 @@ def _fired_attrs(w: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _versions(w: dict[str, Any]) -> dict[str, Any]:
-    """The watch's build next to the phone's: they should be the same build."""
+    """The watch app's build, and whether the phone part runs the same one (it often runs an older one)."""
     status = _status(w)
     watch, phone = status.get("app_version"), status.get("phone_version")
     return {"watch_version": watch, "matches_watch": None if not (watch and phone) else watch == phone}
@@ -81,7 +81,7 @@ SENSORS: tuple[WatchSensorDescription, ...] = (
         translation_key="phone_version",
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda w: _status(w).get("phone_version"),
-        attrs=lambda w: _versions(w),
+        attrs=_versions,
     ),
     WatchSensorDescription(
         key="painted_devices",
