@@ -30,7 +30,7 @@ Kestrel turns your watch into a pointer for your smart home. Paint each device o
 - Gets better with use, and keeps your setup in Home Assistant, so a new watch picks up where the old one left off.
 - Private by design: it talks only to your own Home Assistant on your home network. No accounts, no cloud, no tracking.
 
-Requires Home Assistant with the free, open-source Kestrel integration (installed through HACS: github.com/raetha/zepp-kestrel), and a watch with a compass on Zepp OS 4. The watch app is in English.
+Requires Home Assistant with the free, open-source Kestrel integration (from Home Assistant's Marketplace or HACS: github.com/raetha/zepp-kestrel), and a watch with a compass on Zepp OS 4. The watch app is in English.
 
 **简体中文**
 
@@ -43,7 +43,7 @@ Kestrel 让手表成为智能家居的指向器。只需挥动手臂扫过每个
 - 越用越准，设置保存在 Home Assistant 中，换新手表也能继续使用。
 - 注重隐私：只与你家庭网络中的 Home Assistant 通信。无需账号，不经云端，不做追踪。
 
-需要安装免费开源的 Kestrel 集成的 Home Assistant（通过 HACS 安装：github.com/raetha/zepp-kestrel），以及带指南针、运行 Zepp OS 4 的手表。手表应用界面为英文。
+需要安装免费开源的 Kestrel 集成的 Home Assistant（通过 Home Assistant 的 Marketplace 或 HACS 安装：github.com/raetha/zepp-kestrel），以及带指南针、运行 Zepp OS 4 的手表。手表应用界面为英文。
 
 **繁體中文**
 
@@ -56,7 +56,7 @@ Kestrel 讓手錶成為智慧家居的指向器。只需揮動手臂掃過每個
 - 越用越準，設定儲存在 Home Assistant 中，換新手錶也能繼續使用。
 - 重視隱私：只與你家用網路中的 Home Assistant 通訊。無需帳號，不經雲端，不做追蹤。
 
-需要安裝免費開源的 Kestrel 整合的 Home Assistant（透過 HACS 安裝：github.com/raetha/zepp-kestrel），以及配備指南針、執行 Zepp OS 4 的手錶。手錶應用介面為英文。
+需要安裝免費開源的 Kestrel 整合的 Home Assistant（透過 Home Assistant 的 Marketplace 或 HACS 安裝：github.com/raetha/zepp-kestrel），以及配備指南針、執行 Zepp OS 4 的手錶。手錶應用介面為英文。
 
 ## Calling permissions
 

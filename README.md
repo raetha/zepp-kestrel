@@ -6,7 +6,7 @@
 
 Point your Amazfit watch at a smart-home device and trigger it. Hold your arm still on the lamp across the room, the way a kestrel hangs still in the wind over its target, then flick your wrist and the light comes on. An open-source pointing remote for Zepp OS watches, built around [Home Assistant](https://www.home-assistant.io/).
 
-> **Status: feature-complete test builds, before release polish.** Pair the watch with Home Assistant, paint devices, point, and trigger with the select button, a tap or a gesture (wrist flick, finger snap or finger tap). Twist to dim lights. Rooms are recognised by Bluetooth (or a Home Assistant sensor). Paints, rooms, settings and which devices watches can use are managed in Home Assistant. It works on your home network, never through Home Assistant Cloud. There is no release yet.
+> **No release yet: the first, 0.1.0, is being tested.** Until it's out, every install step below needs the [test builds](#test-builds) instead.
 
 <p align="center">
   <img src="watch/docs/screenshot-home.png" width="240" alt="Kestrel's home screen on the watch">
@@ -20,22 +20,22 @@ Point your Amazfit watch at a smart-home device and trigger it. Hold your arm st
 
 It needs the Kestrel Home Assistant integration: the watch pairs with a code instead of a copied token, lists your devices by area, only works on your home network (pointing is for the device in front of you), and every action fires a `kestrel_fired` event for automations. The phone only ever talks to the integration, with the watch's own token: never to Home Assistant's general API. See [docs/design.md](docs/design.md).
 
-## Try the test build
+## Install and use
 
-Test builds are for development and change often.
-
-**1. Install the Home Assistant component.** It needs Home Assistant 2026.8 or later. On 2026.11 or later, this link opens Kestrel in the Marketplace:
+**1. Install the Home Assistant integration.** It needs Home Assistant 2026.8 or later. On 2026.11 or later, this link opens Kestrel in the Marketplace:
 
 [![Open your Home Assistant instance and show Kestrel in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=raetha&repository=zepp-kestrel&category=integration)
 
-Or add it yourself: Settings → Marketplace → Add from link → `https://github.com/raetha/zepp-kestrel` (in HACS on older versions: ⋮ → Custom repositories, type Integration), then open Kestrel. There's no release yet, so first turn on its test builds: in Settings → Devices & services, open the Marketplace (or HACS), then Kestrel's device page; enable its **Pre-release** entity (disabled by default) and turn it on. The newest `…-dev.N` test build is then offered as an update. Install it and restart Home Assistant. (A new one comes out only when the integration changed, and Home Assistant shows its version. To go back once there are releases, turn the switch off and install the release again.) Or download `kestrel.zip` from the newest [release or test build](https://github.com/raetha/zepp-kestrel/releases) and extract it into `custom_components/kestrel/` in your HA config folder. Then Settings → Devices & services → Add integration → Kestrel.
+Or add it yourself: Settings → Marketplace → Add from link → `https://github.com/raetha/zepp-kestrel` (in HACS on older versions: ⋮ → Custom repositories, type Integration), then open Kestrel, install it and restart Home Assistant. Or download `kestrel.zip` from the newest [release](https://github.com/raetha/zepp-kestrel/releases) and extract it into `custom_components/kestrel/` in your HA config folder. Then Settings → Devices & services → Add integration → Kestrel.
 
 **2. Install the watch app.**
 1. In the Zepp app, turn on Developer Mode: Profile → Settings → About, tap the Zepp logo 7 times.
-2. Open the [test-build page](https://raetha.github.io/zepp-kestrel/dev/) on another screen. Test builds are made for the Balance 3 and Balance 3 Ti.
-3. In the Zepp app: Profile → your watch → Developer Mode → + → Scan. Scan the QR code and confirm. Each code works for 7 days, and a fresh one replaces it every few days, even when nothing changed; under it is one that doesn't expire, without the settings page. The home screen shows the build at the bottom. The watch app and the integration get new test builds separately, so their numbers can differ: use the newest of each. On an iPhone, the Zepp app keeps the phone part of the first build it installed, so Home Assistant's Phone app version sensor usually shows an older build than the watch. That's fine: the phone part only relays, and the watch says "phone part too old" if it ever needs a newer one; if it does, reinstall the Zepp app, then Kestrel.
+2. Open the [install page](https://raetha.github.io/zepp-kestrel/) on another screen and pick your watch.
+3. In the Zepp app: Profile → your watch → Developer Mode → + → Scan. Scan the QR code and confirm. The home screen shows the version at the bottom.
 
-**3. Pair.** With your phone on the home Wi-Fi, open Kestrel DEV on the watch → Pair with HA. Pick your Home Assistant, then type the 6-digit code from the notification Home Assistant shows. The watch then fetches your devices. The same watch paired again (after a reinstall or reset) gets its own record back, with everything on it: the watch sends its unique id, of which Home Assistant keeps only a hash (Zepp OS 4.2 and later). Otherwise, pairing a new watch offers the setups Home Assistant already has: another paired watch's, or one removed in the last 30 days. Pick one and the watch takes over its paints, rooms and settings (taking over a paired watch keeps its Home Assistant device and entities); or start fresh. (If the Zepp app asks for Local Network access, allow it: that's how the phone finds `homeassistant.local`.)
+On an iPhone, the Zepp app keeps the phone part of the first Kestrel it installed, so Home Assistant's Phone app version sensor usually shows an older version than the watch. That's fine: the phone part only relays, and the watch says "phone part too old" if it ever needs a newer one; if it does, reinstall the Zepp app, then Kestrel.
+
+**3. Pair.** With your phone on the home Wi-Fi, open Kestrel on the watch → Pair with HA. Pick your Home Assistant, then type the 6-digit code from the notification Home Assistant shows. The watch then fetches your devices. The same watch paired again (after a reinstall or reset) gets its own record back, with everything on it: the watch sends its unique id, of which Home Assistant keeps only a hash (Zepp OS 4.2 and later). Otherwise, pairing a new watch offers the setups Home Assistant already has: another paired watch's, or one removed in the last 30 days. Pick one and the watch takes over its paints, rooms and settings (taking over a paired watch keeps its Home Assistant device and entities); or start fresh. (If the Zepp app asks for Local Network access, allow it: that's how the phone finds `homeassistant.local`.)
 
 **4. Paint and point.** Paint a device: pick it, stand where you'd use it, press Start, and sweep your arm slowly across it for 15 s, palm down. Then Point: hold your arm out at it, palm down. The screen turns amber while you aim, then bright green (with one buzz) when the watch has locked onto a device; press the select button, tap the screen, or do your gesture to toggle it. A second buzz and a green flash say it's done; red means it failed. Locks ask for a confirming tap. If the watch picked the wrong device, tap **Not it?** within 5 s: it undoes the first (lights, switches, fans and the like), toggles the right one, and remembers where you aimed. Dropping your wrist and raising it again brings Point back.
 
@@ -98,6 +98,15 @@ The device's software version is the watch app's build. Changes reach the watch 
 **In the Zepp app** (store installs, and test builds installed from the test-build page's QR code), the app's settings page shows the same settings (gesture, instant toggle, room source) and changes them in Home Assistant.
 
 If your phone can't find Home Assistant (another port, or a name other than `homeassistant.local`), choose **Type address** on the watch and enter its IP address, with `:port` if it isn't 80 or 8123.
+
+### Test builds
+
+Test builds show what's coming. They're for development and change often.
+
+- **The integration:** in Settings → Devices & services, open the Marketplace (or HACS), then Kestrel's device page; enable its **Pre-release** entity (disabled by default) and turn it on. The newest `…-dev.N` test build is then offered as an update; Home Assistant shows its version. A new one comes out only when the integration changed. To go back to a release, turn the switch off and install the release again.
+- **The watch app:** install it as above, but from the [test-build page](https://raetha.github.io/zepp-kestrel/dev/). It's made for the Balance 3 and Balance 3 Ti, is called Kestrel DEV, and sits next to the released app with its own pairing. Each code works for 7 days, and a fresh one replaces it every few days, even when nothing changed; under it is one that doesn't expire, without the settings page.
+
+The two get new test builds separately, so their numbers can differ: use the newest of each.
 
 ### Running the M0 probes
 

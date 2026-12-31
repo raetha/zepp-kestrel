@@ -31,10 +31,10 @@ rules:
     comment: No conditions.
   docs-high-level-description:
     status: done
-    comment: README "How it will work".
+    comment: README "How it works".
   docs-installation-instructions:
     status: done
-    comment: README "Try the test build"; update for HACS default repositories at release.
+    comment: README "Install and use".
   docs-removal-instructions:
     status: done
     comment: README "Removing Kestrel".

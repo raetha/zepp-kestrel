@@ -158,11 +158,22 @@ Day to day:
 
 Releasing (only when the owner asks):
 
-1. On `dev`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (with a fresh empty `## [Unreleased]` above it) and check the version is `X.Y.Z` everywhere (`watch/app.json`: `version.name`, with `version.code` + 1; `watch/lib/version.js`; `custom_components/kestrel/manifest.json`). For the first release, also delete `DRAFT`; the `[Unreleased]` section is already written as first-release notes. Check the notes as they'll appear: `python3 tools/release_notes.py X.Y.Z`.
+1. On `dev`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (with a fresh empty `## [Unreleased]` above it) and check the version is `X.Y.Z` everywhere (`watch/app.json`: `version.name`, with `version.code` + 1; `watch/lib/version.js`; `custom_components/kestrel/manifest.json`). The first release has more to do: "The first release" below. Check the notes as they'll appear: `python3 tools/release_notes.py X.Y.Z`.
 2. Open a pull request from `dev` into `main`, titled with what it releases ("Kestrel 0.2.0"). The description is the new changelog section.
 3. The owner squash-merges it, keeping the title as the commit message and the changelog section as its body.
 4. CI on `main` creates the release (tag `X.Y.Z`, no leading "v" since HACS shows tag names, with the watch app's `.zpk`, `.zab` and per-watch packages, and `kestrel.zip` for the integration, which HACS offers: see "The integration's releases and HACS"), deletes the integration's test builds, then resets `dev` to `main` (the `sync-dev` job) if everything on `dev` was in the pull request. If it does, reset by hand once that work is released: `git checkout dev && git reset --hard origin/main && git push --force-with-lease`.
 5. Submit the release's `.zab` to the Zepp store: [docs/store.md](store.md) (the listing text, images, permissions and privacy statement are ready in `watch/docs/store/`).
+
+### The first release (0.1.0)
+
+Rehearsed on December 31, 2026 without publishing: `release-plan` gives "RELEASE 0.1.0", and the notes, `kestrel.zip` and the install page come out right. In order, once the owner has tried the newest test build and says to release:
+
+1. On `dev`, with step 1 above: delete `DRAFT`, delete the README's "No release yet" line, and leave `version.code` at 1 (the store has never had a package). None of this publishes a test build.
+2. Pull request 8 (`dev` into `main`) becomes the release's: title "Kestrel 0.1.0", description the new changelog section. Until then it stays unmerged, so that Kestrel's code reaches `main` with its first release (the owner, Dec 31, 2026).
+3. After the merge, check the release has the `.zpk`, `.zab`, packages and `kestrel.zip`, that the install page shows 0.1.0, and that `dev` was reset.
+4. The owner makes `main` the default branch. Then run Build and publish by hand once from `main` (Actions → Run workflow) and check that it renews the watch's preview code: from then on the scheduled refresh runs from there.
+5. On the owner's watch: delete any old app called just "Kestrel" from October first (same app ID, higher version code). Install 0.1.0 from the install page, pair it and take over the test build's setup.
+6. The store: [docs/store.md](store.md).
 
 Where the changelog shows up: each GitHub release's notes are its changelog section plus install steps for both parts (`tools/release_notes.py`), and HACS shows those for the integration; the install page shows the latest release's section ("What's new"); the test-build page and the integration's dev pre-releases show the `[Unreleased]` section; the store's update notes are copied from the release notes by hand.
 

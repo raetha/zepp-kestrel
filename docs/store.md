@@ -5,7 +5,7 @@ What's in place, what's left, and where the store-facing text is. Zepp's own gui
 ## Already in place
 
 - **App ID:** 1132466, registered in the [Zepp Console](https://console.zepp.com/) as Kestrel and set in `watch/app.json`. Test builds use their own registered ID, 1134161 (Kestrel DEV), so they never collide with the store app. The store checks that the package's `appId` matches the listing.
-- **Package:** each watch release on GitHub attaches `kestrel-<version>.zab`, built for every Zepp OS screen. That's the file the store takes.
+- **Package:** each watch release on GitHub attaches `kestrel-<version>.zab`, built for every Zepp OS screen. That's the file the store takes. Built with Zeus 1.9.3, it holds the ten finished packages without Zeus's "intermediate product", the half-built app from which Zepp makes packages for watches that come out later (checked Dec 31, 2026: 1.99 MB, against 2.63 MB with Zeus 1.10.3, which includes it). So a new watch with another screen or chip needs a new version from us. Submitting a package that includes it lets Zepp change, repackage and distribute the app for new watches, as Zeus says after each build.
 - **Images** (`watch/docs/store/`): `icon.png` (240×240, transparent) and four screenshots, 360×360 PNGs with the round screen centred and transparent outside it, as the Console asks. To redo them after the screens change:
   1. `python3 tools/store/make_demo.py` (a build with a pretend phone and a few demo devices, `watch-store/`, never committed);
   2. on the emulator: `zepp-devkit emu install watch-store`, open it (`apps`, then the newest Kestrel), and save 480×480 shots as `watch/docs/store/raw/1-home.png`, `2-point.png` (Point → tap to trigger), `3-paint.png` (Paint a device → Living room) and `4-more.png`;
@@ -15,11 +15,11 @@ What's in place, what's left, and where the store-facing text is. Zepp's own gui
 
 ## Left to do at the first release
 
-1. **Release** the watch app and the Home Assistant integration together (`docs/development.md` → "Branches and releases": remove `DRAFT`, check the version, date the changelog). The store listing points people to the integration, so it must be on GitHub (HACS) first.
+1. **Release** the watch app and the Home Assistant integration together (`docs/development.md` → "The first release"). The store listing points people to the integration, so it must be on GitHub first. Everything from here on happens in the owner's Zepp Console, by the owner.
 2. **Supported devices:** the Console detects them from the `.zab`. Untick the watches on Zepp OS 3.x (Falcon, Cheetah round and square, Cheetah Pro, T-Rex Ultra, Active) and the Active Edge: the README's table lists them as not supported. Kestrel also needs a compass: leave a model out if its specifications say it has none.
 3. **Country or region, category** (see the listing), then the text, images, permissions, privacy statement and work statement from `listing.md`.
 4. **Submit for approval.** If the review asks for a test account or a demo: Kestrel needs the user's own Home Assistant, so describe the flow (pair, paint, point) and link the README.
-5. **After approval:** check that a store update replaces the phone part of the app (Home Assistant's Phone app version sensor, after the next update), and add the store link to the README, the install page and the release notes (`tools/release_notes.py`).
+5. **After approval:** check that a store update replaces the phone part of the app (Home Assistant's Phone app version sensor, after the next update), and add the store link to the README, the install page (`tools/build_site.py`) and the release notes (`STORE_LINK` in `tools/release_notes.py`).
 
 ## Later versions
 
