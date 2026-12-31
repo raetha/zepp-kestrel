@@ -1,7 +1,8 @@
 // The gesture trigger: pick a wrist flick, a finger snap or a finger tap,
 // calibrate it, or turn it off. Each gesture keeps its own calibration, so
-// switching here or in Home Assistant (the watch's Gesture select) is instant. Calibration records five gestures and a few
-// seconds of ordinary aiming movement, then sets thresholds between them
+// switching here or in Home Assistant (the watch's Gesture select) is instant.
+// Calibration records five gestures and a few seconds of ordinary aiming
+// movement, then sets thresholds between them
 // (lib/gesture.js). The result goes to Home Assistant (settings, adjustable
 // in the integration's options) and, in full, with the probe results.
 
@@ -106,6 +107,7 @@ Page(
         let aBuf = []
         g.start('NORMAL', (s) => gBuf.push(s))
         a.start('NORMAL', (s) => aBuf.push(s))
+        this.sensors = [g, a]
         try {
           setText(this.bodyW, `Hold your arm out as if pointing at something.\n\nAfter each buzz, ${HOW[kind]}. ${COUNT} times.`)
           await sleep(3500)
@@ -146,15 +148,20 @@ Page(
           setLabel(this.toggleW, gesture().enabled ? 'Turn off' : 'Turn on')
           ask(this, METHOD.PROBE_LOG, { test: 'gesture', at: Date.now(), kind, peaks, movement, ...c }, 15000).catch(() => null)
         } finally {
-          g.stop()
-          a.stop()
+          this.stopSensors()
           this.busy = false
           this.keepAwake(false)
         }
       },
 
+      stopSensors() {
+        for (const s of this.sensors || []) s.stop()
+        this.sensors = null
+      },
+
       onDestroy() {
         this.alive = false
+        this.stopSensors() // closing the page cancels its timers, so a calibration under way never reaches its end
         this.unkeys && this.unkeys()
         if (this.awake) this.keepAwake(false)
       },

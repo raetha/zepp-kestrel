@@ -1,26 +1,16 @@
 """Twist volume with its limits, actions as virtual spots, the paint map, and the newer settings."""
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
-from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.helpers import area_registry as ar
 from pytest_homeassistant.common import async_mock_service
 
-from custom_components.kestrel.const import DOMAIN, TOKEN_HEADER
+from custom_components.kestrel.const import TOKEN_HEADER
 from custom_components.kestrel.paintmap import render
 from custom_components.kestrel.watchdata import clean_paints, clean_settings, settings_of
 
+from .common import entity_of, pair
+
 VOLUME = MediaPlayerEntityFeature.VOLUME_SET | MediaPlayerEntityFeature.PLAY
-
-
-async def _token(hass, entry, name="Balance 3"):
-    watches = entry.runtime_data
-    pairing = watches.start_pairing(name)
-    _, watch, token = await watches.async_confirm(pairing.pairing_id, pairing.code)
-    await hass.async_block_till_done()
-    return watch, token
-
-
-def _entity(hass, watch_id, key, platform):
-    return er.async_get(hass).async_get_entity_id(platform, DOMAIN, f"{watch_id}_{key}")
 
 
 async def _fire(client, token, **body):
@@ -33,7 +23,7 @@ async def test_twisting_volume_is_limited_per_twist_capped_and_spaced(
 ):
     hass.states.async_set("media_player.den", "playing", {"volume_level": 0.3, "supported_features": VOLUME})
     calls = async_mock_service(hass, "media_player", "volume_set")
-    watch, token = await _token(hass, setup_entry)
+    watch, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
 
     # the target says it takes volume
@@ -90,7 +80,7 @@ async def test_scripts_scenes_and_input_buttons_run(hass, setup_entry, hass_clie
     hass.states.async_set("script.movie_time", "off")
     presses = async_mock_service(hass, "input_button", "press")
     runs = async_mock_service(hass, "script", "turn_on")
-    _, token = await _token(hass, setup_entry)
+    _, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     assert (await _fire(client, token, target="input_button.doorbell", seq=1))["ok"]
     assert (await _fire(client, token, target="script.movie_time", seq=2))["ok"]
@@ -98,26 +88,26 @@ async def test_scripts_scenes_and_input_buttons_run(hass, setup_entry, hass_clie
 
 
 async def test_new_settings_are_entities_and_cleaned(hass, setup_entry):
-    watch, _ = await _token(hass, setup_entry)
+    watch, _ = await pair(hass, setup_entry)
     s = settings_of(watch)
     assert s["start"] == {"point": False} and s["learn"] == {"enabled": True} and s["volume"] == {"max": 80, "step": 20}
     assert s["screen"] == {"seconds": 30}
 
     await hass.services.async_call(
-        "switch", "turn_on", {"entity_id": _entity(hass, watch["id"], "open_on_point", "switch")}, blocking=True
+        "switch", "turn_on", {"entity_id": entity_of(hass, watch["id"], "open_on_point", "switch")}, blocking=True
     )
     await hass.services.async_call(
-        "switch", "turn_off", {"entity_id": _entity(hass, watch["id"], "learn", "switch")}, blocking=True
+        "switch", "turn_off", {"entity_id": entity_of(hass, watch["id"], "learn", "switch")}, blocking=True
     )
     await hass.services.async_call(
-        "number", "set_value", {"entity_id": _entity(hass, watch["id"], "volume_limit", "number"), "value": 45}, blocking=True
+        "number", "set_value", {"entity_id": entity_of(hass, watch["id"], "volume_limit", "number"), "value": 45}, blocking=True
     )
     await hass.services.async_call(
         "number", "set_value",
-        {"entity_id": _entity(hass, watch["id"], "volume_step_limit", "number"), "value": 10}, blocking=True,
+        {"entity_id": entity_of(hass, watch["id"], "volume_step_limit", "number"), "value": 10}, blocking=True,
     )
     await hass.services.async_call(
-        "number", "set_value", {"entity_id": _entity(hass, watch["id"], "screen_time", "number"), "value": 45}, blocking=True
+        "number", "set_value", {"entity_id": entity_of(hass, watch["id"], "screen_time", "number"), "value": 45}, blocking=True
     )
     s = settings_of(setup_entry.runtime_data.watches[watch["id"]])
     assert s["screen"] == {"seconds": 45}
@@ -141,8 +131,8 @@ def test_paints_keep_known_spot_fields_only():
 async def test_paint_map_draws_each_room(hass, setup_entry, hass_client):
     kitchen = ar.async_get(hass).async_create("Kitchen")
     hass.states.async_set("light.island", "on", {"friendly_name": "Island <light>"})
-    watch, _ = await _token(hass, setup_entry)
-    entity_id = _entity(hass, watch["id"], "paint_map", "image")
+    watch, _ = await pair(hass, setup_entry)
+    entity_id = entity_of(hass, watch["id"], "paint_map", "image")
     first = hass.states.get(entity_id).state
 
     watches = setup_entry.runtime_data
@@ -179,7 +169,7 @@ async def test_actions_must_fit_the_target(hass, setup_entry, hass_client_no_aut
     hass.states.async_set("switch.kettle", "off")
     hass.states.async_set("light.lamp", "off")
     toggles = async_mock_service(hass, "homeassistant", "toggle")
-    _, token = await _token(hass, setup_entry)
+    _, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     for target, action in (("switch.kettle", "dim"), ("light.lamp", "volume"), ("light.lamp", "explode")):
         res = await client.post(

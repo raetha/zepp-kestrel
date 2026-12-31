@@ -10,12 +10,12 @@ Paint a device once (sweep your arm across it for about 15 seconds), then point 
 
 - **Watch** (`watch/`, Zepp OS device app): sensors, aim classification, triggers, room detection, haptics. Everything time-critical runs here, so aiming never waits on Bluetooth.
 - **Phone** (side service in the Zepp app: `watch/lib/side.js`, wrapped for ZML by `watch/app-side/index.js`): the only part that reaches Home Assistant, and deliberately small. It finds Home Assistant, pairs, keeps the watch's token, and relays the requests the watch builds (`METHOD.RELAY`; `watch/lib/ha-api.js` builds them, `page/ui.js` `ask()` sends them) to `/api/kestrel/*` only, GET or POST, bodies up to 100 kB, adding the token and an `X-Kestrel-Side` header with its own build. It reports the relay protocol it offers (`RELAY` in `watch/lib/version.js`); the watch checks that, not the build, because on an iPhone the phone side usually stays at the first build installed. Why: the iPhone Zepp app doesn't reliably replace a side service when a new build is installed (`docs/development.md`), so features live on the watch and in Home Assistant. A phone side too old for a request answers "unknown method", which the watch shows as a phone mismatch. Home Assistant drops repeated fires by `seq`.
-- **Settings page** (`watch/setting/`, in the Zepp app): the watch's settings (stored in Home Assistant) and probe results. Only store installs get it (sideloaded apps don't).
+- **Settings page** (`watch/setting/`, in the Zepp app): the watch's settings (stored in Home Assistant) and probe results. Store installs and Zepp preview installs (test builds) get it; packages installed from our own `.zpk` QR codes don't.
 - **Home Assistant**: the `kestrel` integration is required. The phone only talks to its `/api/kestrel/*` endpoints with the watch's own token, never to Home Assistant's general API or with a long-lived token.
 
 ## Pairing
 
-Sideloaded apps get no Settings page in the Zepp app, and typing an address or a token on a watch is impractical, so the watch pairs with the component instead:
+Not every install gets a Settings page in the Zepp app, and typing an address or a token on a watch is impractical, so the watch pairs with the component instead:
 
 1. **Find.** The phone tries `http://homeassistant.local:8123`, `http://homeassistant:8123` and `https://homeassistant.local:8123` (plus any saved address) for `GET /api/kestrel/info`. iOS resolves `.local` names itself, so this works on the home Wi-Fi with nothing typed. (Neither the watch nor the phone side has an mDNS API of its own.)
 2. **Code.** The watch asks HA to pair (`POST /api/kestrel/pair` with its name). HA shows a 6-digit code as a notification, valid 10 minutes. Requests are rate-limited per address.
@@ -30,7 +30,7 @@ Sideloaded apps get no Settings page in the Zepp app, and typing an address or a
 - **Safety**, enforced in Home Assistant: home network only, only the devices chosen for watches, confirm-required domains (locks), every value from a watch checked.
 - **Paints, rooms, settings**: master copy in Home Assistant (`watchdata.py`), editable in Configure and through entities; the watch syncs by revision (`watch/lib/sync.js`).
 - **Room**: the watch's Bluetooth fingerprint, or a Home Assistant sensor (Bermuda, ESPHome proxies, room sensors).
-- **Round trip**: `POST /api/kestrel/fire` returns the new state (and brightness for lights).
+- **Round trip**: `POST /api/kestrel/fire` returns the new state (and brightness for lights). A device that takes longer than two seconds is answered as `pending` and carries on, since the phone gives up on an address after 2.5 s; the retry it then sends (same `seq`) joins the command instead of running it twice.
 - **Automations**: the `kestrel_fired` event, and per-watch entities.
 
 Entities without an area show under "No area".

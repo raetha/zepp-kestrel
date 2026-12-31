@@ -6,7 +6,7 @@ import { circularMean, angleDiff } from './circular.js'
 import { mean, stdev } from './stats.js'
 import { fitSpot, DEFAULTS as AIM } from './classifier.js'
 
-export const MAX_SPOTS = 6 // per device; oldest dropped first
+export const MAX_SPOTS = 6 // painted spots per device; oldest dropped first
 export const MIN_SAMPLES = 20 // a paint with fewer usable samples is rejected
 export const MAX_HEADING_SPREAD = 35 // degrees: wider means the compass was unsteady (or the sweep too wide)
 
@@ -31,10 +31,13 @@ export function makeSpot(samples, at = Date.now()) {
   }
 }
 
-/** Add a painted spot, keeping the newest MAX_SPOTS painted ones (and any corrections). Returns a new array. */
+/** The spots painted on purpose, without the corrections and learned ones (which have a kind). */
+export const paintedSpots = (spots) => (spots || []).filter((s) => !s.kind)
+
+/** Add a painted spot, keeping the newest MAX_SPOTS painted ones and every other kind. Returns a new array. */
 export function addSpot(spots, spot) {
-  const painted = [...(spots || []).filter((s) => s.kind !== 'correction'), spot].slice(-MAX_SPOTS)
-  return [...painted, ...(spots || []).filter((s) => s.kind === 'correction')]
+  const painted = [...paintedSpots(spots), spot].slice(-MAX_SPOTS)
+  return [...painted, ...(spots || []).filter((s) => s.kind)]
 }
 
 /** Why a spot shouldn't be saved, or null if it's fine. */

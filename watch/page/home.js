@@ -6,12 +6,12 @@ import { tracked, previousRuns, forgetPreviousRuns, noteLaunch, appVersion, buil
 import { push } from '@zos/router'
 import { text, setText, setLabel, button, clear, ask, phoneMismatch, phoneTooOld, PHONE_MISMATCH, COLOR, SIZE } from './ui.js'
 import { METHOD } from '../lib/protocol.js'
+import { fit } from '../lib/label.js'
 import { targets, paintedDevices, settings } from './store.js'
 import { sync, firstSyncOfRun, firstOpenOfRun } from './sync.js'
 
 // Before the page's own 'open' entry, so a run's trail starts with its launch.
 noteLaunch()
-
 
 Page(
   BasePage(
@@ -45,7 +45,7 @@ Page(
               if (firstSyncOfRun()) this.sync(true)
             }
           })
-          .catch(() => this.render({ offline: true }))
+          .catch(() => this.alive && this.render({ offline: true }))
       },
 
       render(st) {
@@ -70,7 +70,7 @@ Page(
           setText(this.statusW, 'Not connected to Home Assistant')
         } else {
           const painted = paintedDevices().length
-          setText(this.statusW, old ? `${st.haName} · phone part too old` : `${st.haName} · ${painted} painted`)
+          setText(this.statusW, old ? `${fit(st.haName, 14)} · phone part too old` : `${fit(st.haName, 20)} · ${painted} painted`)
         }
 
         if (!st.paired && !st.offline) {

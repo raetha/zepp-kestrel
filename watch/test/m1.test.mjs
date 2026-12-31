@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { makeSpot, addSpot, MAX_SPOTS } from '../lib/paint.js'
+import { makeSpot, addSpot, paintedSpots, MAX_SPOTS } from '../lib/paint.js'
 import { scoreSpot, rank, Aimer, STATE } from '../lib/classifier.js'
 import { spotsForRoom } from '../lib/rooms.js'
 import { crowdedBy } from '../lib/paint.js'
@@ -37,6 +37,15 @@ test('addSpot keeps the newest spots', () => {
   for (let i = 0; i < MAX_SPOTS + 2; i++) spots = addSpot(spots, { id: i })
   assert.equal(spots.length, MAX_SPOTS)
   assert.equal(spots[0].id, 2)
+})
+
+test('learned spots and corrections never push out a painted one', () => {
+  const spots = [{ id: 'painted' }, ...[1, 2, 3, 4].map((id) => ({ id, kind: 'learned' })), { id: 'c', kind: 'correction' }]
+  let next = addSpot(spots, { id: 'new' })
+  next = addSpot(next, { id: 'newer' })
+  assert.deepEqual(paintedSpots(next).map((s) => s.id), ['painted', 'new', 'newer'])
+  assert.equal(next.length, 8) // every learned spot and the correction are still there
+  assert.deepEqual(paintedSpots(undefined), [])
 })
 
 // ------------------------------------------------------------------ classifier
@@ -115,7 +124,7 @@ test('a widely swept spot does not claim the space next to a tight one', () => {
   // the boundary falls between the two, not 5° from the island
   assert.equal(rank([island, chandelier], 284, 23)[0].id, 'light.island')
   assert.equal(rank([island, chandelier], 290, 22)[0].id, 'light.chandelier')
-  // aimed at the island, it locks (it used to stay a candidate: plain scores 0.96 vs 0.67)
+  // aimed at the island, it locks (plain scores, 0.96 to 0.67, would leave it a candidate)
   const a = new Aimer()
   a.update(0, true, [island, chandelier], 278, 24)
   assert.equal(a.update(400, true, [island, chandelier], 278, 24).state, STATE.LOCKED)

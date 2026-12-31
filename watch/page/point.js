@@ -33,7 +33,8 @@ import { batteryLevel, stepCount } from './sensors.js'
 import { screenMs } from './screen.js'
 import { setWakeUpRelaunch, setPageBrightTime, resetPageBrightTime, pauseDropWristScreenOff, resetDropWristScreenOff } from '@zos/display'
 import { event as uiEvent } from '@zos/ui'
-import { text, setText, button, clear, rect, setColor, setTextColor, fit, ask, listenKeys, tickRing, COLOR, SIZE } from './ui.js'
+import { text, setText, button, clear, rect, setColor, setTextColor, ask, listenKeys, tickRing, COLOR, SIZE } from './ui.js'
+import { fit } from '../lib/label.js'
 import { Circling } from '../lib/circling.js'
 import { startAim } from './aim.js'
 import { paintedDevices, paints, setPaint, gesture, settings, rooms, setRoom } from './store.js'
@@ -538,7 +539,8 @@ Page(
             if (r && r.ok) {
               haptics.done()
               this.flash('done')
-              let shown = r.brightness !== undefined && r.state === 'on' ? `${r.brightness}%` : r.state || 'done'
+              // pending: a slow device (a lock, a cloud light) is still at it
+              let shown = r.pending ? 'sent' : r.brightness !== undefined && r.state === 'on' ? `${r.brightness}%` : r.state || 'done'
               if (r.volume !== undefined) shown = `volume ${r.volume}%${r.limited ? ' (limit)' : ''}`
               setText(this.resultW, `${fit(d.name, 18)}: ${shown}`)
               if (ctx.runnerUp && ctx.runnerUp !== id && !ctx.correcting && action === 'toggle') this.offerCorrection(id, ctx)
@@ -546,7 +548,7 @@ Page(
             } else {
               haptics.failed()
               this.flash('failed')
-              setText(this.resultW, fit((r && r.error) || 'Failed', 40))
+              setText(this.resultW, fit((r && r.error) || 'Failed', 40, 0))
             }
             this.record(id, ctx, r, Date.now() - t0)
           })

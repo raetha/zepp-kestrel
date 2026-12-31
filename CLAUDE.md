@@ -5,8 +5,8 @@ Kestrel: point an Amazfit / Zepp OS watch at a smart-home device and trigger it,
 ## How we work
 
 - Sessions push to this repo; if a session can't, ask the owner for push access (no zip packages).
-- **Branches** (`docs/development.md` → "Branches and releases"): never push to `main`; it gets one squash-merged pull request per release, which the owner merges. Claude runs `dev`: small, settled changes go straight to it, anything else through a `try/<topic>` branch and pull request that Claude squash-merges once CI is green. `dev` must stay releasable; a change that needs the owner's decision waits on its `try/` branch. Each push to `dev` publishes a DEV test build at https://raetha.github.io/zepp-kestrel/dev/, and the owner tests it on the watch by scanning its QR code. The owner has no local Zepp dev environment, so that page is how builds reach the watch.
-- Record each adopted change under `## [Unreleased]` in `CHANGELOG.md`, written for people installing Kestrel, under **Watch app** or **Home Assistant integration** (a change to both says so). Never date the changelog or open the release pull request (`dev` → `main`, which the owner squash-merges) unless asked. CI then tags `X.Y.Z` and resets `dev` to `main` (when nothing new landed on `dev` meanwhile).
+- **Branches** (`docs/development.md` → "Branches and releases"): never push to `main`; it gets one squash-merged pull request per release, which the owner merges. Claude runs `dev`: small, settled changes go straight to it, anything else through a `try/<topic>` branch and pull request that Claude squash-merges once CI is green. `dev` must stay releasable: after every push to it, check that its CI run passed, and look at the scheduled runs since (a failed one publishes no test build and lets the preview QR code expire). A change that needs the owner's decision waits on its `try/` branch. Never open a draft pull request: a session can't mark it ready. Each push to `dev` publishes a DEV test build at https://raetha.github.io/zepp-kestrel/dev/, and the owner tests it on the watch by scanning its QR code. The owner has no local Zepp dev environment, so that page is how builds reach the watch.
+- Record each adopted change under `## [Unreleased]` in `CHANGELOG.md` (until the first release, that section is its announcement: what Kestrel is and does, short, with no log of fixes to test builds), written for people installing Kestrel, under **Watch app** or **Home Assistant integration** (a change to both says so); credit anyone whose pull request or fix it came from (`thanks to @login ([#N](link))`). Never date the changelog or open the release pull request (`dev` → `main`, which the owner squash-merges) unless asked. CI then tags `X.Y.Z` and resets `dev` to `main` (when nothing new landed on `dev` meanwhile).
 - **One version for both parts** (`watch/app.json`, `watch/lib/version.js`, `custom_components/kestrel/manifest.json`; CI checks they match), one changelog, one tag `X.Y.Z` (no leading "v": HACS shows tag names) and release carrying the watch packages and `kestrel.zip`. `dev` holds the expected next version: with the first change after a release, set it to what that change calls for under semver, and raise it when a later change calls for more; say what and why in a line. Changes users don't get (docs, CI, tooling) don't move it.
 - `DRAFT` keeps Kestrel from being released until the owner says its first release is ready.
 - Two parts: the watch app (`watch/`) and the Home Assistant component (`custom_components/kestrel/`, at the repo root where HACS expects it; its tests are in `ha/`).
@@ -21,14 +21,14 @@ Kestrel: point an Amazfit / Zepp OS watch at a smart-home device and trigger it,
 - The emulator runs the real Zepp OS firmware (Balance 2 image, API 4.2) in QEMU, headless. Use it to catch crashes and layout problems before a push. First-time setup in a fresh container (about 5 minutes, about 240 MB):
 
   ```bash
-  apt-get update && apt-get install -y libvte-2.91-0 libaio1t64 xvfb xdotool
+  apt-get update && apt-get install -y libvte-2.91-0 libaio1t64 libsdl2-2.0-0 xvfb xdotool
   pip install --break-system-packages -r tools/requirements.txt   # includes zepp-devkit
   npm install && npm install -g @zeppos/zeus-cli@1.9.3
   zepp-devkit emu setup && zepp-devkit emu start
   ```
 
 - Loop: `zepp-devkit emu install watch`, then `apps`, then `tap 240 362` (the app's row in the app list), then `tap`/`swipe`/`shot out.png`. Back is `swipe 5 240 300 240`. The firmware log (with `console.log`) is `tools/.emu/serial.log`.
-- Network allowlist needed: `*.zepp.com` and `*.huami.com`. Zeus CLI 1.9.3 ships axios 1.8, which fails through an HTTPS-only proxy with a 405; upgrade axios inside the global zeus-cli install (`docs/development.md` → "Zeus behind a proxy").
+- Network allowlist needed: `*.zepp.com` and `*.huami.com`. Without it, run the **Emulator check** workflow on GitHub instead and read its log (`docs/development.md` → "The emulator on GitHub"). Zeus CLI 1.9.3 ships axios 1.8, which fails through an HTTPS-only proxy with a 405; upgrade axios inside the global zeus-cli install (`docs/development.md` → "Zeus behind a proxy").
 
 ## Hard-won facts (details in docs/development.md)
 

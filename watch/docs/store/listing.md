@@ -2,12 +2,12 @@
 
 What to enter in the Zepp Console for the watch app. How to submit: `docs/store.md`.
 
-**Name:** Kestrel (all languages)
-**Category:** Tools (or Smart home, if the Console offers it)
-**Package:** `kestrel-<version>.zab` from the GitHub release (app ID 1132466)
-**Supported devices:** the Console detects them from the package; untick the Zepp OS 3.x watches (see `docs/store.md`)
-**Icon:** `icon.png` (240×240)
-**Screenshots:** `screenshot-home.png`, `screenshot-point.png`, `screenshot-paint.png`, `screenshot-more.png` (360×360, transparent outside the round screen)
+- **Name:** Kestrel (all languages)
+- **Category:** Tools (or Smart home, if the Console offers it)
+- **Package:** `kestrel-<version>.zab` from the GitHub release (app ID 1132466)
+- **Supported devices:** the Console detects them from the package; untick the Zepp OS 3.x watches (see `docs/store.md`)
+- **Icon:** `icon.png` (240×240)
+- **Screenshots:** `screenshot-home.png`, `screenshot-point.png`, `screenshot-paint.png`, `screenshot-more.png` (360×360, transparent outside the round screen)
 
 The watch app's own text is English in every language: the descriptions below say so.
 
@@ -67,7 +67,7 @@ Tick what the package asks for (`watch/app.json` → `permissions`), with these 
 - **Device information:** the watch model, and its unique id so Home Assistant recognises the same watch when paired again (kept only as a hash).
 - **Step data:** only with Detailed diagnostics on in Home Assistant: steps taken while pointing, to tune room detection. Optional.
 
-**SDK inclusion:** none besides Zepp's own ZML (`@zeppos/zml`) and simple-statistics (MIT), bundled in the app.
+**SDK inclusion:** none besides Zepp's own ZML (`@zeppos/zml`) and simple-statistics (ISC), bundled in the app.
 
 ## Privacy statement
 
@@ -75,4 +75,4 @@ Paste `PRIVACY.md` (repository root), or link it: https://github.com/raetha/zepp
 
 ## Work statement
 
-Kestrel is an original app by raetha, open source under the MIT licence: https://github.com/raetha/zepp-kestrel. All code and artwork (the kestrel logo and icon) were made for this project; the bundled libraries are Zepp's ZML and simple-statistics (MIT). It is not affiliated with Home Assistant or the Open Home Foundation.
+Kestrel is an original app by raetha, open source under the MIT licence: https://github.com/raetha/zepp-kestrel. All code and artwork (the kestrel logo and icon) were made for this project; the bundled libraries are Zepp's ZML (Apache 2.0) and simple-statistics (ISC). It is not affiliated with Home Assistant or the Open Home Foundation.

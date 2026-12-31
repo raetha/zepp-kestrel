@@ -84,7 +84,7 @@ else:
     <li>In the Zepp app, turn on Developer Mode: Profile → Settings → About, tap the Zepp logo 7 times.</li>
     <li>Profile → your watch → Developer Mode → tap the scan icon (top right). (Once Kestrel is in the Zepp store, install it from there instead.)</li>
     <li>Pick your watch below, scan its QR code and confirm the install.</li>
-    <li>Install the Kestrel integration in Home Assistant (HACS), then on the watch choose Pair with HA and type the code Home Assistant shows.</li>
+    <li>Install the Kestrel integration in Home Assistant (from the Marketplace, or HACS), then on the watch choose Pair with HA and type the code Home Assistant shows.</li>
   </ol>
   {body}
   <p style="margin-top:40px"><a href="{GITHUB}">Source on GitHub</a></p>

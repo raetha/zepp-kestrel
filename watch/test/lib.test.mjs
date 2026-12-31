@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { wrap360, angleDiff, circularMean } from '../lib/circular.js'
+import { fit } from '../lib/label.js'
 import { percentile, summarize } from '../lib/stats.js'
 import { RateMeter } from '../lib/rate.js'
 
@@ -67,4 +68,13 @@ test('relay protocol: a phone side that reports none is protocol 1, and this bui
   assert.equal(relayOf(null), 1)
   assert.equal(relayOf({ relay: '2' }), 1) // only a whole number counts
   assert.ok(Number.isInteger(RELAY) && RELAY >= RELAY_NEEDED && RELAY_NEEDED >= 1)
+})
+
+test('fit keeps both ends of a long name, so names that start alike stay apart', () => {
+  assert.equal(fit('Floor lamp', 19), 'Floor lamp')
+  const names = [1, 2, 12].map((i) => fit(`Upstairs hallway ceiling light ${i}`, 19))
+  assert.deepEqual(names, ['Upstairs ha…light 1', 'Upstairs ha…light 2', 'Upstairs ha…ight 12'])
+  assert.ok(names.every((n) => n.length <= 19))
+  assert.equal(fit('Home Assistant did not answer', 15, 0), 'Home Assistant…')
+  assert.equal(fit(undefined), '')
 })

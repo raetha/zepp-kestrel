@@ -7,7 +7,8 @@
 import { BasePage } from '@zeppos/zml/base-page'
 import { tracked } from './trail.js'
 import { pauseDropWristScreenOff, resetDropWristScreenOff } from '@zos/display'
-import { text, setText, button, clear, fit, ask, listenKeys, COLOR, SIZE } from './ui.js'
+import { text, setText, button, clear, ask, listenKeys, COLOR, SIZE } from './ui.js'
+import { fit } from '../lib/label.js'
 import { areas, rooms, setRoom, settings } from './store.js'
 import { syncSoon } from './sync.js'
 import { scanOnce, stopScan } from './scan.js'
@@ -171,7 +172,7 @@ Page(
           ask(this, METHOD.PROBE_LOG, { test: 'where', at: Date.now(), room: r.room, source: r.source, ranked: r.ranked }, 15000).catch(() => null)
         } finally {
           this.busy = false
-          this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
+          if (this.alive) this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
         }
       },
 

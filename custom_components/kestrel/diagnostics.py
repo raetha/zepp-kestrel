@@ -10,6 +10,7 @@ addresses can't be read back. Pseudonyms change with every download."""
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import re
 import secrets
@@ -47,12 +48,19 @@ def _clean(data: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+async def _async_clean(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
+    """Clean a download off the event loop: a full probe store is 2 MB, a third of a second's work.
+    Callers pass copies of the watches' records, which requests change meanwhile; probe results
+    don't change once kept."""
+    return await hass.async_add_executor_job(_clean, data)
+
+
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: KestrelConfigEntry) -> dict[str, Any]:
     """Return diagnostics for the Kestrel entry."""
     watches = entry.runtime_data
-    return _clean({
+    return await _async_clean(hass, {
         "version": watches.version,
-        "watches": list(watches.watches.values()),
+        "watches": copy.deepcopy(list(watches.watches.values())),
         "pairings_in_progress": len(watches.pairings),
         # removed watches' setups, kept 30 days for the next pairing: what, not the data
         "removed_setups": [
@@ -72,8 +80,8 @@ async def async_get_device_diagnostics(
     watches = entry.runtime_data
     watch_id = next((ident for domain, ident in device.identifiers if domain == DOMAIN), None)
     watch = watches.watches.get(watch_id) if watch_id else None
-    return _clean({
+    return await _async_clean(hass, {
         "version": watches.version,
-        "watch": watch,
+        "watch": copy.deepcopy(watch),
         "probes": watches.probes_for(watch_id) if watch_id else [],
     })

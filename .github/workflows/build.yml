@@ -17,7 +17,7 @@ name: Build and publish
 # install; a preview that fails to upload then fails the run, which is how an expired
 # Zepp login gets noticed.
 #
-# Adapted from raetha/zepp-watch-faces.
+# Adapted from raetha/zepp-watch-faces. ha/tests/test_workflows.py checks the rules below.
 
 on:
   push:
@@ -43,6 +43,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     env:
       # the watches test builds are made for (Zeus device names); the owner's is a Balance 3 Ti
       TEST_WATCHES: Amazfit Balance 3,Amazfit Balance 3 Ti
@@ -99,6 +101,11 @@ jobs:
           cp watch/dist/*.zab "out/watch/kestrel-$version.zab"
           zepp-devkit packages watch/dist out/packages --prefix kestrel
           (cd out/packages && zip -q "../watch/kestrel-$version-packages.zip" ./*)
+          # what a watch downloads and stores, to compare between reviews (docs/audits.md)
+          {
+            echo "### Watch packages"
+            stat -c '%s %n' out/packages/*.zpk | sort -n | awk '{ n = split($2, p, "/"); printf "- %s: %.1f kB\n", p[n], $1 / 1000 }'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -151,6 +158,8 @@ jobs:
   ha-tests:
     # The Home Assistant component (custom_components/kestrel), tested against a real HA core.
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,13 +182,15 @@ jobs:
   validate:
     # Home Assistant's own manifest/translation checks and the HACS repository checks.
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: hassfest
-        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master, 2026-11
+        uses: home-assistant/actions/hassfest@edeabbe599813c3fe3fedaca2291cb63968e4311 # master, 2026-12
 
       # hassfest only checks quality_scale.yaml for core integrations; this fails when Home
       # Assistant adds or retires a rule, or the manifest's tier stops matching the rules.
@@ -234,6 +245,17 @@ jobs:
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md \
               "out/watch/kestrel-$version.zpk" "out/watch/kestrel-$version.zab" "out/watch/kestrel-$version-packages.zip" out/kestrel.zip
           done
+
+      - name: Delete the integration's test builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' |
+            { grep -E '^v?[0-9.]+-dev\.[0-9]+$' || true; } | while read -r old; do
+              gh release delete "$old" --yes --cleanup-tag
+            done
 
   # Each push to dev publishes the HA component as a GitHub pre-release with kestrel.zip, so
   # HACS installs test builds once Kestrel's Pre-release switch is on. The version sorts above
@@ -353,8 +375,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  # After a release pull request is merged, dev holds the same files as main but different
-  # commits; reset it to main so the next cycle starts clean. Skipped if dev has new work.
+  # After a release pull request is merged, dev and main hold the same work as different
+  # commits; reset dev to main so the next cycle starts clean.
   sync-dev:
     needs: [build, ha-tests, validate, release]
     if: >-
@@ -364,20 +386,38 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Reset dev to main if they match
+      # dev is reset when everything on it was released: its files match main's, or it's
+      # part of the pull request just merged (a release branch off dev dates the changelog
+      # on top, so the files differ by that). Anything that landed on dev since keeps it.
+      - name: Reset dev to main if everything on it was released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -e
           git rev-parse -q --verify origin/dev >/dev/null || { echo "no dev branch"; exit 0; }
+          released=false
           if git diff --quiet origin/main origin/dev; then
+            released=true
+          else
+            pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" \
+              --jq '[.[] | select(.base.ref == "main")][0].number // empty' || true)
+            if [ -n "$pr" ] && git fetch -q origin "refs/pull/$pr/head" \
+              && git merge-base --is-ancestor origin/dev FETCH_HEAD; then
+              released=true
+            fi
+          fi
+          if [ "$released" = true ]; then
             git push --force origin origin/main:refs/heads/dev
             echo "dev reset to main"
           else
-            echo "dev has changes that aren't on main: left as it is"
+            echo "::warning::dev has changes that weren't released: left as it is"
           fi
 
   # Scheduled runs exist to keep the test build's preview valid: if it didn't upload (an
@@ -387,6 +427,8 @@ jobs:
     needs: [build, pages]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

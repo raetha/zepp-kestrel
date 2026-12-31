@@ -5,7 +5,8 @@
 import { BasePage } from '@zeppos/zml/base-page'
 import { tracked } from './trail.js'
 import { pauseDropWristScreenOff, resetDropWristScreenOff } from '@zos/display'
-import { text, setText, button, clear, fit, ask, listenKeys, rect, setColor, tickRing, COLOR, SIZE } from './ui.js'
+import { text, setText, button, clear, ask, listenKeys, rect, setColor, tickRing, COLOR, SIZE } from './ui.js'
+import { fit } from '../lib/label.js'
 import { Circling } from '../lib/circling.js'
 import { startAim } from './aim.js'
 import { targets, paints, setPaint, areas, rooms, settings } from './store.js'
@@ -14,7 +15,7 @@ import { targetsInArea, areaChoices, ALL, ACTION_DOMAINS } from '../lib/areas.js
 import { syncSoon } from './sync.js'
 import { detectRoom } from './room.js'
 import { stopScan } from './scan.js'
-import { makeSpot, addSpot, spotProblem, crowdedBy, MAX_SPOTS } from '../lib/paint.js'
+import { makeSpot, addSpot, paintedSpots, spotProblem, crowdedBy, MAX_SPOTS } from '../lib/paint.js'
 import * as haptics from './haptics.js'
 
 const PER_PAGE = 4
@@ -160,7 +161,7 @@ Page(
         clear(this.widgets)
         setColor(this.bg, BG.idle)
         this.target = t
-        const spots = (paints()[t.id] || []).filter((s) => !s.kind).length
+        const spots = paintedSpots(paints()[t.id]).length
         setText(this.titleW, fit(t.name, 16))
         setText(
           this.msgW,
@@ -321,7 +322,7 @@ Page(
           const spots = addSpot(paints()[t.id], spot)
           setPaint(t.id, spots)
           syncSoon((m, p, tm) => ask(this, m, p, tm), 'paints')
-          const n = spots.filter((x) => x.kind !== 'correction').length
+          const n = paintedSpots(spots).length
           const crowd = crowdedBy(paints(), t.id, spot)
           const near = crowd && (targets().find((x) => x.id === crowd.id) || { name: crowd.id })
           setColor(this.bg, crowd ? BG.crowded : BG.saved)

@@ -1,10 +1,16 @@
 {
   "domain": "kestrel",
   "name": "Kestrel",
+  "categories": [
+    "buttons_remotes"
+  ],
   "codeowners": [
     "@raetha"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [
     "http"
   ],

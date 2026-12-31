@@ -22,12 +22,14 @@ token, sent as X-Kestrel-Token, which only works on these endpoints.
                                       Zepp app's settings page
   GET  /api/kestrel/room            watch token: the current room from a sensor, if configured; ?here=<area id> reports
                                       the room the watch placed itself in
+  POST /api/kestrel/takeover        watch token, just after pairing: take over an earlier watch's setup
   POST /api/kestrel/fire            watch token: run an action on a target the watch is offered
   POST /api/kestrel/probe           watch token: a measurement result -> kestrel_probe event
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from ipaddress import ip_address
 import json
@@ -51,11 +53,11 @@ from .const import (
     DOMAIN,
     EVENT_FIRED,
     EVENT_PROBE,
+    FIRE_ANSWER_WITHIN,
     NAME,
     PAIRING_TTL,
     PROBE_MAX_BYTES,
     SIDE_HEADER,
-    SUPPORTED_DOMAINS,
     TOKEN_HEADER,
 )
 from .targets import MAX_TARGETS, action_fits, is_offered, list_targets, service_call, volume_call
@@ -104,6 +106,15 @@ def _urls(hass: HomeAssistant) -> dict[str, str | None]:
         return {"internal": get_url(hass, allow_external=False, allow_cloud=False)}
     except NoURLAvailableError:
         return {"internal": None}
+
+
+async def _json_object(request: web.Request) -> dict[str, Any] | None:
+    """The request's JSON object, or None for anything else."""
+    try:
+        body = await request.json()
+    except ValueError:
+        return None
+    return body if isinstance(body, dict) else None
 
 
 class _WatchView(HomeAssistantView):
@@ -155,10 +166,7 @@ class PairView(HomeAssistantView):
             return _error(NOT_HOME, HTTPStatus.FORBIDDEN)
         if not watches.allow_start(request.remote or "?"):
             return _error("Too many pairing requests: wait a few minutes", HTTPStatus.TOO_MANY_REQUESTS)
-        try:
-            body = await request.json()
-        except ValueError:
-            body = {}
+        body = await _json_object(request) or {}
         pairing = watches.start_pairing(str(body.get("watch_name") or "Watch"), device_id=body.get("device_id"))
         persistent_notification.async_create(
             hass,
@@ -185,9 +193,8 @@ class PairConfirmView(HomeAssistantView):
             return _error("Kestrel is not set up in Home Assistant", HTTPStatus.NOT_FOUND)
         if not _from_home(hass, request):
             return _error(NOT_HOME, HTTPStatus.FORBIDDEN)
-        try:
-            body = await request.json()
-        except ValueError:
+        body = await _json_object(request)
+        if body is None:
             return _error("Bad request", HTTPStatus.BAD_REQUEST)
         pairing_id = str(body.get("pairing_id") or "")
         status, watch, token = await watches.async_confirm(pairing_id, str(body.get("code") or ""))
@@ -221,14 +228,6 @@ class TargetsView(_WatchView):
             return auth
         hass, watches, _ = auth
         return web.json_response({"targets": list_targets(hass, offered=watches.offered)})
-
-
-async def _json_object(request: web.Request) -> dict[str, Any] | None:
-    try:
-        body = await request.json()
-    except ValueError:
-        return None
-    return body if isinstance(body, dict) else None
 
 
 class SyncView(_WatchView):
@@ -349,11 +348,10 @@ class TakeOverView(_WatchView):
         if isinstance(auth, web.Response):
             return auth
         _hass, watches, watch = auth
-        try:
-            body = await request.json()
-        except ValueError:
+        body = await _json_object(request)
+        if body is None:
             return _error("Bad request", HTTPStatus.BAD_REQUEST)
-        source = str((body or {}).get("from") or "")[:40] if isinstance(body, dict) else ""
+        source = str(body.get("from") or "")[:40]
         watch_id = await watches.async_take_over(watch["id"], source)
         if watch_id is None:
             return _error("No such setup", HTTPStatus.NOT_FOUND)
@@ -398,7 +396,77 @@ class RoomView(_WatchView):
         return web.json_response({"room": current_room(hass, watches.synced(watch["id"])["settings"])})
 
 
+async def _run_command(
+    hass: HomeAssistant, watches: Watches, watch: dict[str, Any], target: str, action: str, body: dict[str, Any]
+) -> dict[str, Any]:
+    """Run a watch's action on a target it's offered, note it on the watch's sensors and fire
+    kestrel_fired. -> the reply for the watch."""
+    volume: tuple[int, bool] | None = None
+    if action == "volume":
+        # twisting at a media player: limited per twist, capped, and at most one twist a second
+        if not watches.volume_allowed(watch["id"]):
+            return {"ok": False, "error": "Too fast: one twist a second"}
+        vcall = volume_call(hass, target, body.get("value"), watches.synced(watch["id"])["settings"]["volume"])
+        if vcall is None:
+            return {"ok": False, "error": "It doesn't report its volume"}
+        domain, service, data = "media_player", "volume_set", vcall[0]
+        volume = (vcall[1], vcall[2])
+    else:
+        call = service_call(hass, target, action, body.get("value"), bool(body.get("confirmed")))
+        if call is None:
+            return {"ok": False, "needsConfirm": True}
+        domain, service, data = call
+    context = Context()
+    started = hass.loop.time()
+    try:
+        await hass.services.async_call(domain, service, data, blocking=True, context=context)
+    except HomeAssistantError as err:
+        if hass.loop.time() - started > FIRE_ANSWER_WITHIN:  # the watch was already told it was sent
+            _LOGGER.warning("%s.%s on %s, asked for by a watch, failed: %s", domain, service, target, err)
+        return {"ok": False, "error": str(err)}
+    state = hass.states.get(target)
+    room = _room(hass, body.get("room"))
+    via = str(body.get("via") or "")[:16] or None
+    watches.note_status(
+        watch["id"],
+        room=room,
+        last_fired={
+            "entity_id": target,
+            "name": state.name if state else target,
+            "action": action,
+            "via": via,
+            "room": room["name"] if room else None,
+            "at": dt_util.utcnow().isoformat(),
+        },
+    )
+    hass.bus.async_fire(
+        EVENT_FIRED,
+        {
+            "watch_id": watch["id"],
+            "watch_name": watches.display_name(watch["id"]),
+            "target": target,
+            "action": action,
+            "via": via,
+            "area_id": room["id"] if room else None,
+        },
+        context=context,
+    )
+    reply: dict[str, Any] = {"ok": True, "state": state.state if state else None}
+    if state is not None and state.domain == "light" and state.attributes.get("brightness") is not None:
+        reply["brightness"] = round(state.attributes["brightness"] * 100 / 255)
+    if volume is not None:
+        reply["volume"], reply["limited"] = volume
+    return reply
+
+
 class FireView(_WatchView):
+    """POST {"target", "action", "value", "confirmed", "seq", "via", "room"}: run an action on a target.
+
+    The phone gives up on an address after 2.5 s and sends the same request (same `seq`) to the
+    next one, or tells the watch it failed. So a device that takes longer than FIRE_ANSWER_WITHIN
+    is answered {"ok": true, "pending": true} and carries on, and a retry joins the command it repeats.
+    """
+
     url = "/api/kestrel/fire"
     name = "api:kestrel:fire"
 
@@ -407,74 +475,22 @@ class FireView(_WatchView):
         if isinstance(auth, web.Response):
             return auth
         hass, watches, watch = auth
-        try:
-            body = await request.json()
-        except ValueError:
+        body = await _json_object(request)
+        if body is None:
             return _error("Bad request", HTTPStatus.BAD_REQUEST)
         target = str(body.get("target") or "")
         action = str(body.get("action") or "toggle")
         # only what the watch is offered: supported, not hidden or disabled, and chosen in Configure if anything is
         if not is_offered(hass, target, watches.offered):
             return _error(f"Unknown target {target}", HTTPStatus.NOT_FOUND)
-        if not watches.first_time(watch["id"], body.get("seq")):
-            state = hass.states.get(target)
-            return web.json_response({"ok": True, "duplicate": True, "state": state.state if state else None})
-
         if not action_fits(action, target):
             return _error(f"Can't {action} {target}", HTTPStatus.BAD_REQUEST)
-        volume: tuple[int, bool] | None = None
-        if action == "volume":
-            # twisting at a media player: limited per twist, capped, and at most one twist a second
-            if not watches.volume_allowed(watch["id"]):
-                return web.json_response({"ok": False, "error": "Too fast: one twist a second"})
-            vcall = volume_call(hass, target, body.get("value"), watches.synced(watch["id"])["settings"]["volume"])
-            if vcall is None:
-                return web.json_response({"ok": False, "error": "It doesn't report its volume"})
-            domain, service, data = "media_player", "volume_set", vcall[0]
-            volume = (vcall[1], vcall[2])
-        else:
-            call = service_call(hass, target, action, body.get("value"), bool(body.get("confirmed")))
-            if call is None:
-                return web.json_response({"ok": False, "needsConfirm": True})
-            domain, service, data = call
-        context = Context()
-        try:
-            await hass.services.async_call(domain, service, data, blocking=True, context=context)
-        except HomeAssistantError as err:
-            return web.json_response({"ok": False, "error": str(err)})
-        state = hass.states.get(target)
-        room = _room(hass, body.get("room"))
-        watches.note_status(
-            watch["id"],
-            room=room,
-            last_fired={
-                "entity_id": target,
-                "name": state.name if state else target,
-                "action": action,
-                "via": str(body.get("via") or "")[:16] or None,
-                "room": room["name"] if room else None,
-                "at": dt_util.utcnow().isoformat(),
-            },
+        task, retry = watches.run_once(
+            watch["id"], body.get("seq"), lambda: _run_command(hass, watches, watch, target, action, body)
         )
-        hass.bus.async_fire(
-            EVENT_FIRED,
-            {
-                "watch_id": watch["id"],
-                "watch_name": watches.display_name(watch["id"]),
-                "target": target,
-                "action": action,
-                "via": str(body.get("via") or "")[:16] or None,
-                "area_id": room["id"] if room else None,
-            },
-            context=context,
-        )
-        state = hass.states.get(target)
-        reply: dict[str, Any] = {"ok": True, "state": state.state if state else None}
-        if state is not None and state.domain == "light" and state.attributes.get("brightness") is not None:
-            reply["brightness"] = round(state.attributes["brightness"] * 100 / 255)
-        if volume is not None:
-            reply["volume"], reply["limited"] = volume
-        return web.json_response(reply)
+        done, _ = await asyncio.wait({task}, timeout=FIRE_ANSWER_WITHIN)
+        reply = task.result() if done else {"ok": True, "pending": True}
+        return web.json_response({**reply, "duplicate": True} if retry else reply)
 
 
 def _has_error(trail: Any) -> bool:

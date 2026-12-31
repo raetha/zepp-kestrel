@@ -116,7 +116,6 @@ export function tracked(name, def) {
   return out
 }
 
-
 /**
  * Note the start of a run, once per run (the home page calls this on every
  * visit): device details and which code each button sends on this watch.

@@ -4,23 +4,15 @@ from http import HTTPStatus
 
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events, async_mock_service
 
-from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
 from custom_components.kestrel.const import DOMAIN, EVENT_FIRED, TOKEN_HEADER
+
+from .common import pair_over_http
 
 
 def _watches(hass):
     return hass.config_entries.async_loaded_entries(DOMAIN)[0].runtime_data
-
-
-async def _pair(hass, client, name="Balance 3"):
-    res = await client.post("/api/kestrel/pair", json={"watch_name": name})
-    assert res.status == HTTPStatus.OK
-    pairing_id = (await res.json())["pairing_id"]
-    code = _watches(hass).pairings[pairing_id].code
-    res = await client.post("/api/kestrel/pair/confirm", json={"pairing_id": pairing_id, "code": code})
-    assert res.status == HTTPStatus.OK
-    return await res.json()
 
 
 async def test_info_without_setup_is_404(hass, hass_client_no_auth):
@@ -113,7 +105,7 @@ async def test_targets_list_supported_entities_by_area(hass, setup_entry, hass_c
     hass.states.async_set(restart.entity_id, "unknown")
 
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     res = await client.get("/api/kestrel/targets", headers={TOKEN_HEADER: paired["token"]})
     targets = (await res.json())["targets"]
     by_id = {t["id"]: t for t in targets}
@@ -132,7 +124,7 @@ async def test_fire_toggles_fires_an_event_and_drops_retries(hass, setup_entry, 
     calls = async_mock_service(hass, "light", "toggle")
     events = async_capture_events(hass, EVENT_FIRED)
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     headers = {TOKEN_HEADER: paired["token"]}
 
     res = await client.post("/api/kestrel/fire", headers=headers, json={"target": "light.lamp", "seq": 1})
@@ -152,7 +144,7 @@ async def test_dim_steps_brightness(hass, setup_entry, hass_client_no_auth):
     hass.states.async_set("light.lamp", "on")
     calls = async_mock_service(hass, "light", "turn_on")
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     await client.post(
         "/api/kestrel/fire",
         headers={TOKEN_HEADER: paired["token"]},
@@ -165,7 +157,7 @@ async def test_locks_need_confirmation(hass, setup_entry, hass_client_no_auth):
     hass.states.async_set("lock.door", "locked")
     calls = async_mock_service(hass, "lock", "unlock")
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     headers = {TOKEN_HEADER: paired["token"]}
     res = await client.post("/api/kestrel/fire", headers=headers, json={"target": "lock.door", "seq": 1})
     assert await res.json() == {"ok": False, "needsConfirm": True}
@@ -178,7 +170,7 @@ async def test_locks_need_confirmation(hass, setup_entry, hass_client_no_auth):
 
 async def test_unknown_target(hass, setup_entry, hass_client_no_auth):
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     res = await client.post(
         "/api/kestrel/fire", headers={TOKEN_HEADER: paired["token"]}, json={"target": "sensor.temp"}
     )
@@ -188,7 +180,7 @@ async def test_unknown_target(hass, setup_entry, hass_client_no_auth):
 async def test_paired_watches_survive_a_reload(hass, setup_entry, hass_client_no_auth):
     hass.states.async_set("light.lamp", "off")
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     assert await hass.config_entries.async_reload(setup_entry.entry_id)
     await hass.async_block_till_done()
     res = await client.get("/api/kestrel/targets", headers={TOKEN_HEADER: paired["token"]})
@@ -200,7 +192,7 @@ async def test_probe_results_become_events(hass, setup_entry, hass_client_no_aut
 
     events = async_capture_events(hass, EVENT_PROBE)
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     res = await client.post(
         "/api/kestrel/probe", headers={TOKEN_HEADER: paired["token"]}, json={"test": "rates", "results": [1]}
     )
@@ -250,7 +242,7 @@ async def test_fire_only_targets_the_watch_is_offered(hass, setup_entry, hass_cl
     hass.states.async_set(hidden.entity_id, "locked")  # hidden: not offered
     async_mock_service(hass, "lock", "unlock")
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     res = await client.post(
         "/api/kestrel/fire", headers={TOKEN_HEADER: paired["token"]}, json={"target": hidden.entity_id, "confirmed": True}
     )
@@ -261,7 +253,7 @@ async def test_probe_results_have_a_size_limit(hass, setup_entry, hass_client_no
     from custom_components.kestrel.const import PROBE_MAX_BYTES
 
     client = await hass_client_no_auth()
-    paired = await _pair(hass, client)
+    paired = await pair_over_http(hass, client)
     big = {"test": "x", "data": "a" * PROBE_MAX_BYTES}
     res = await client.post("/api/kestrel/probe", headers={TOKEN_HEADER: paired["token"]}, json=big)
     assert res.status == HTTPStatus.REQUEST_ENTITY_TOO_LARGE

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -9,6 +10,7 @@ import re
 import secrets
 import time
 from collections import deque
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -19,6 +21,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    COMMANDS_KEPT,
     DETAILED_DIAGNOSTICS_FOR,
     DOMAIN,
     PAIR_STARTS_PER_WINDOW,
@@ -99,12 +102,12 @@ class Watches:
     removed: dict[str, dict[str, Any]] = field(default_factory=dict)
     pairings: dict[str, Pairing] = field(default_factory=dict)
     starts: dict[str, deque[float]] = field(default_factory=dict)
-    seen_seqs: dict[str, deque[Any]] = field(default_factory=dict)
+    commands: dict[str, dict[int, asyncio.Task[dict[str, Any]]]] = field(default_factory=dict)  # see run_once()
     volume_at: dict[str, float] = field(default_factory=dict)  # monotonic time of each watch's last volume twist
     probes: deque[dict[str, Any]] = field(default_factory=deque)
     probe_sizes: deque[int] = field(default_factory=deque)  # characters per kept result, for the size cap
 
-    def __post_init__(self) -> None:  # noqa: D105
+    def __post_init__(self) -> None:
         self.store = Store(self.hass, STORAGE_VERSION, STORAGE_KEY)
         self.probe_store = Store(self.hass, STORAGE_VERSION, PROBES_STORAGE_KEY)
 
@@ -116,10 +119,14 @@ class Watches:
         for record in probes.get("probes", []):
             self._keep_probe(record)
 
+    def _stored(self) -> dict[str, Any]:
+        """What's kept on disk: every save writes the whole file, so all of it, every time."""
+        return {"watches": self.watches, "removed": self.removed}
+
     async def _async_save(self) -> None:
         cutoff = time.time() - REMOVED_KEPT_DAYS * 86400
         self.removed = {k: v for k, v in self.removed.items() if v.get("removed_at", 0) >= cutoff}
-        await self.store.async_save({"watches": self.watches, "removed": self.removed})
+        await self.store.async_save(self._stored())
 
     # ------------------------------------------------------------ pairing
     def allow_start(self, client: str, now: float | None = None) -> bool:
@@ -229,7 +236,7 @@ class Watches:
         if any(w.get("hardware") == h for wid, w in self.watches.items() if wid != watch_id):
             return  # another record already is this watch: leave it to take-over
         watch["hardware"] = h
-        self.store.async_delay_save(lambda: {"watches": self.watches, "removed": self.removed}, STATUS_SAVE_DELAY)
+        self.store.async_delay_save(self._stored, STATUS_SAVE_DELAY)
 
     async def async_take_over(self, watch_id: str, from_id: str, *, any_time: bool = False) -> str | None:
         """Give the watch `watch_id` (just paired) the setup of `from_id`; returns its watch id now.
@@ -252,7 +259,7 @@ class Watches:
             if new.get("hardware"):
                 old["hardware"] = new["hardware"]
             del self.watches[watch_id]
-            self.seen_seqs.pop(watch_id, None)
+            self.commands.pop(watch_id, None)
             dev_reg = dr.async_get(self.hass)
             device = dev_reg.async_get_device_by_identifier((DOMAIN, watch_id), self.entry_id)
             if device is not None:
@@ -292,7 +299,7 @@ class Watches:
                     "removed_at": time.time(),
                     **{k: watch[k] for k in ("settings", "paints", "rooms") if k in watch},
                 }
-            self.seen_seqs.pop(wid, None)
+            self.commands.pop(wid, None)
             ir.async_delete_issue(self.hass, DOMAIN, f"{QUIET_ISSUE}_{wid}")
         kept = [p for p in self.probes if p.get("watch_id") not in watch_ids]
         if len(kept) != len(self.probes):
@@ -405,10 +412,10 @@ class Watches:
             return
         status.update(changed)
         status["last_seen"] = now.isoformat()
-        ir.async_delete_issue(self.hass, DOMAIN, f"{QUIET_ISSUE}_{watch_id}")  # heard from: not quiet any more
+        ir.async_delete_issue(self.hass, DOMAIN, f"{QUIET_ISSUE}_{watch_id}")  # heard from, so not quiet
         if "app_version" in changed:
             self._device(watch)
-        self.store.async_delay_save(lambda: {"watches": self.watches}, STATUS_SAVE_DELAY)
+        self.store.async_delay_save(self._stored, STATUS_SAVE_DELAY)
         async_dispatcher_send(self.hass, signal_watch_updated(watch_id))
 
     def quiet(self, now: float | None = None) -> dict[str, int]:
@@ -472,7 +479,7 @@ class Watches:
         )
 
     def sync_devices(self) -> None:
-        """One device per paired watch; devices of watches no longer paired are removed."""
+        """One device per paired watch; devices of watches that aren't paired are removed."""
         dev_reg = dr.async_get(self.hass)
         for watch in self.watches.values():
             self._device(watch)
@@ -497,12 +504,18 @@ class Watches:
         self.volume_at[watch_id] = now
         return True
 
-    def first_time(self, watch_id: str, seq: Any) -> bool:
-        """True the first time a command sequence number is seen (retries are dropped)."""
-        if seq is None:
-            return True
-        q = self.seen_seqs.setdefault(watch_id, deque(maxlen=64))
-        if seq in q:
-            return False
-        q.append(seq)
-        return True
+    def run_once(
+        self, watch_id: str, seq: Any, run: Callable[[], Coroutine[Any, Any, dict[str, Any]]]
+    ) -> tuple[asyncio.Task[dict[str, Any]], bool]:
+        """Run a watch's command, or join the one it already sent with this sequence number (the
+        phone sends a command again when its first try got no answer in time), so a retry never
+        toggles twice and is answered with what the command really did. -> (the task, is a retry)"""
+        known = self.commands.setdefault(watch_id, {})
+        if isinstance(seq, int) and seq in known:
+            return known[seq], True
+        task = self.hass.async_create_task(run(), f"{DOMAIN} command")
+        if isinstance(seq, int):
+            known[seq] = task
+            while len(known) > COMMANDS_KEPT:
+                del known[next(iter(known))]
+        return task, False

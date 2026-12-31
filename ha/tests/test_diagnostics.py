@@ -6,22 +6,15 @@ from datetime import timedelta
 from freezegun.api import FrozenDateTimeFactory
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_capture_events
 
 from custom_components.kestrel.const import DOMAIN, EVENT_PROBE, PROBES_MAX_AGE, TOKEN_HEADER
 from custom_components.kestrel.diagnostics import async_get_config_entry_diagnostics, async_get_device_diagnostics
 from custom_components.kestrel.watchdata import clean_settings, settings_of
 
+from .common import pair
+
 MAC1, MAC2 = "1C:69:20:80:10:C2", "ac:27:6e:7c:28:c6"
-
-
-async def _token(hass, entry, name="Balance 3"):
-    watches = entry.runtime_data
-    pairing = watches.start_pairing(name)
-    _, watch, token = await watches.async_confirm(pairing.pairing_id, pairing.code)
-    await hass.async_block_till_done()
-    return watch, token
 
 
 async def _probe(client, token, body):
@@ -34,7 +27,7 @@ async def test_what_the_watch_records_is_kept_only_with_detailed_diagnostics(
     hass, setup_entry, hass_client_no_auth, freezer: FrozenDateTimeFactory
 ):
     watches = setup_entry.runtime_data
-    watch, token = await _token(hass, setup_entry)
+    watch, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     events = async_capture_events(hass, EVENT_PROBE)
 
@@ -77,11 +70,11 @@ async def test_what_the_watch_records_is_kept_only_with_detailed_diagnostics(
 
 async def test_options_keep_and_set_detailed_diagnostics(hass, setup_entry):
     watches = setup_entry.runtime_data
-    watch, _ = await _token(hass, setup_entry)
+    watch, _ = await pair(hass, setup_entry)
     result = await hass.config_entries.options.async_init(setup_entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "watch"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
-    result = await hass.config_entries.options.async_configure(
+    await hass.config_entries.options.async_configure(
         result["flow_id"],
         {"gesture_enabled": True, "gesture_kind": "flick", "room_source": "watch", "dwell_enabled": False,
          "dwell_seconds": 3, "detailed_diagnostics": True},
@@ -91,7 +84,7 @@ async def test_options_keep_and_set_detailed_diagnostics(hass, setup_entry):
 
 async def test_a_download_has_no_tokens_addresses_or_bluetooth_addresses(hass, setup_entry, hass_client_no_auth):
     watches = setup_entry.runtime_data
-    watch, token = await _token(hass, setup_entry)
+    watch, token = await pair(hass, setup_entry)
     client = await hass_client_no_auth()
     await client.get("/api/kestrel/sync", headers={TOKEN_HEADER: token})  # records the address it came from
     await watches.async_save_rooms(watch["id"], {"kitchen": {"name": "Kitchen", "fingerprint": {MAC1: [-70, 1], MAC2: [-80, 1]}}})

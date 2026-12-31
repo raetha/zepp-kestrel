@@ -140,12 +140,6 @@ export function setTextColor(w, color) {
   w.setProperty(prop.COLOR, color)
 }
 
-/** Shorten a label to fit a button. */
-export function fit(s, n = 18) {
-  s = String(s || '')
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s
-}
-
 // The phone runs the side service from the Zepp app's own copy of Kestrel, and the
 // iPhone Zepp app keeps the first copy it installed through later installs (only
 // reinstalling the Zepp app replaces it: docs/development.md). A copy too old to know

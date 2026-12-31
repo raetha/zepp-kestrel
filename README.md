@@ -1,18 +1,18 @@
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge)](https://hacs.xyz/docs/faq/custom_repositories/) [![Release](https://img.shields.io/github/v/release/raetha/zepp-kestrel?style=for-the-badge)](https://github.com/raetha/zepp-kestrel/releases) [![Build](https://img.shields.io/github/actions/workflow/status/raetha/zepp-kestrel/build.yml?branch=main&label=build&style=for-the-badge)](https://github.com/raetha/zepp-kestrel/actions/workflows/build.yml) [![Quality Scale](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=quality%20scale&url=https://raw.githubusercontent.com/raetha/zepp-kestrel/main/custom_components/kestrel/manifest.json&query=$.quality_scale)](https://github.com/raetha/zepp-kestrel/blob/main/custom_components/kestrel/quality_scale.yaml) [![Installs](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=blue&label=installs&cacheSeconds=3600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.kestrel.total)](https://analytics.home-assistant.io/custom_integrations.json) [![Downloads](https://img.shields.io/github/downloads/raetha/zepp-kestrel/total?style=for-the-badge)](https://github.com/raetha/zepp-kestrel/releases)
+
 <p align="center"><img src="brand/kestrel.svg" width="128" alt="Kestrel logo: a kestrel diving at a target"></p>
 
 # Kestrel
 
-[![Quality Scale](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=quality%20scale&url=https://raw.githubusercontent.com/raetha/zepp-kestrel/main/custom_components/kestrel/manifest.json&query=$.quality_scale)](https://github.com/raetha/zepp-kestrel/blob/main/custom_components/kestrel/quality_scale.yaml)
-
 Point your Amazfit watch at a smart-home device and trigger it. Hold your arm still on the lamp across the room, the way a kestrel hangs still in the wind over its target, then flick your wrist and the light comes on. An open-source pointing remote for Zepp OS watches, built around [Home Assistant](https://www.home-assistant.io/).
 
-> **Status: feature-complete test builds, before release polish.** Pair the watch with Home Assistant, paint devices, point, and trigger with the select button, a tap or a gesture (wrist flick, finger snap or finger tap). Twist to dim lights. Rooms are recognised by Bluetooth (or a Home Assistant sensor). Paints, rooms, settings and which devices watches can use are managed in Home Assistant. It works on your home network (or a VPN into it), never through Home Assistant Cloud. There is no release yet.
+> **Status: feature-complete test builds, before release polish.** Pair the watch with Home Assistant, paint devices, point, and trigger with the select button, a tap or a gesture (wrist flick, finger snap or finger tap). Twist to dim lights. Rooms are recognised by Bluetooth (or a Home Assistant sensor). Paints, rooms, settings and which devices watches can use are managed in Home Assistant. It works on your home network, never through Home Assistant Cloud. There is no release yet.
 
 <p align="center">
   <img src="watch/docs/screenshot-home.png" width="240" alt="Kestrel's home screen on the watch">
 </p>
 
-## How it will work
+## How it works
 
 1. **Paint** each device once: sweep your arm across it for about 15 seconds.
 2. **Point** at it. The watch shows what it thinks you mean.
@@ -24,11 +24,11 @@ It needs the Kestrel Home Assistant integration: the watch pairs with a code ins
 
 Test builds are for development and change often.
 
-**1. Install the Home Assistant component.** On Home Assistant 2026.11 or later, this link opens Kestrel in the Marketplace:
+**1. Install the Home Assistant component.** It needs Home Assistant 2026.8 or later. On 2026.11 or later, this link opens Kestrel in the Marketplace:
 
 [![Open your Home Assistant instance and show Kestrel in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=raetha&repository=zepp-kestrel&category=integration)
 
-Or add it yourself, in the Marketplace (or HACS on older versions): ⋮ → Custom repositories → `https://github.com/raetha/zepp-kestrel`, type Integration, then open Kestrel. There's no release yet, so first turn on its test builds: in Settings → Devices & services → Entities, find the Kestrel **Pre-release** switch HACS created (disabled by default), enable it and turn it on; HACS then offers the newest `v…-dev.N` test build as an update. Install it and restart Home Assistant. (Each push to `dev` publishes a new one, and Home Assistant shows its version.) Or download `kestrel.zip` from the newest [release or test build](https://github.com/raetha/zepp-kestrel/releases) and extract it into `custom_components/kestrel/` in your HA config folder. Then Settings → Devices & services → Add integration → Kestrel.
+Or add it yourself: Settings → Marketplace → Add from link → `https://github.com/raetha/zepp-kestrel` (in HACS on older versions: ⋮ → Custom repositories, type Integration), then open Kestrel. There's no release yet, so first turn on its test builds: in Settings → Devices & services, open the Marketplace (or HACS), then Kestrel's device page; enable its **Pre-release** entity (disabled by default) and turn it on. The newest `…-dev.N` test build is then offered as an update. Install it and restart Home Assistant. (Each push to `dev` publishes a new one, and Home Assistant shows its version. To go back once there are releases, turn the switch off and install the release again.) Or download `kestrel.zip` from the newest [release or test build](https://github.com/raetha/zepp-kestrel/releases) and extract it into `custom_components/kestrel/` in your HA config folder. Then Settings → Devices & services → Add integration → Kestrel.
 
 **2. Install the watch app.**
 1. In the Zepp app, turn on Developer Mode: Profile → Settings → About, tap the Zepp logo 7 times.
@@ -90,12 +90,12 @@ The watch is offered every supported entity except hidden, disabled, and devices
 | Screen on time (number) | How long Kestrel's screens stay on without a touch (5–120 s, 30 by default), whatever the watch's own screen timeout. |
 | Volume limit, Volume change per twist (numbers) | Twisting at a media player never raises the volume above the limit (10–100%), and one twist changes it by at most the change per twist (5–50%). |
 | Paint map (image) | One compass dial per room with every paint where it was made: north up, higher spots (ceiling lights) towards the centre, lower ones towards the edge, each as wide as it was painted. Filled: painted; outlined: learned; dots: corrections. Shows at a glance which devices crowd each other. |
-| Phone app version | The build of Kestrel's part that runs inside the Zepp app on the phone; attributes give the watch app's build and whether they match. They should always be the same build. |
+| Phone app version | The build of Kestrel's part that runs inside the Zepp app on the phone; attributes give the watch app's build and whether they match. An older build here is normal on an iPhone, and fine: see Troubleshooting. |
 | Last seen, Home Assistant address, Painted devices, Calibrated rooms | Diagnostics: when the watch last talked to Home Assistant, the address it used, and what it has set up. |
 
 The device's software version is the watch app's build. Changes reach the watch on its next sync. Every setting is also under Configure; the room sensor only there.
 
-**In the Zepp app** (store installs: sideloaded test builds get no settings page), the app's settings page shows the same settings (gesture, instant toggle, room source) and changes them in Home Assistant.
+**In the Zepp app** (store installs, and test builds installed from the test-build page's QR code), the app's settings page shows the same settings (gesture, instant toggle, room source) and changes them in Home Assistant.
 
 If your phone can't find Home Assistant (another port, or a name other than `homeassistant.local`), choose **Type address** on the watch and enter its IP address, with `:port` if it isn't 80 or 8123.
 
@@ -225,8 +225,8 @@ Nothing is polled. The watch talks to Home Assistant when it opens (a quick sync
 
 - Pointing relies on the watch's compass: it must be calibrated (the watch says when it isn't), and metal nearby bends it. Paint each device from where you use it; repeatable distortion is fine.
 - The watch only works while Kestrel is open on it: Zepp OS doesn't let apps run in the background.
-- Sideloaded test builds get no settings page in the Zepp app (only store installs do); settings are in Home Assistant and on the watch.
-- Watches only work on your home network, or a VPN into it (WireGuard, Tailscale and the like). Requests through Home Assistant Cloud (Nabu Casa) or from a public address are refused, so a lost watch or phone can't switch things from outside. If your phone drops Wi-Fi for mobile data at home, the watch says Home Assistant isn't reachable until it's back on Wi-Fi.
+- Packages installed from a downloaded `.zpk` get no settings page in the Zepp app (installs from the store or from a test build's QR code do); every setting is also in Home Assistant.
+- Watches only work on your home network, or through a VPN that gives your phone an address on a private network (WireGuard does; with Tailscale, reach Home Assistant through a subnet router, since Tailscale's own 100.x addresses count as public). The same goes for a public IPv6 address, even at home: give the watch Home Assistant's IPv4 address (Type address) if it says it's not on your home network there. Requests through Home Assistant Cloud (Nabu Casa) or from a public address are refused, so a lost watch or phone can't switch things from outside. If your phone drops Wi-Fi for mobile data at home, the watch says Home Assistant isn't reachable until it's back on Wi-Fi.
 - Up to 1000 entities are offered to a watch; choosing devices for watches in Configure narrows the list.
 - Finger snaps and taps move the watch little, so they may not calibrate well; a wrist flick is the most reliable gesture.
 
@@ -241,6 +241,7 @@ Nothing is polled. The watch talks to Home Assistant when it opens (a quick sync
 - **Nothing locks on when pointing**: calibrate the compass (the Compass app, or turn the watch in a circle when asked, until the dots round the edge go green), then paint again from where you stand.
 - **Two devices get mixed up**: paint each of them from where you stand when you use them, sweeping only across the device itself (a narrow sweep is a precise paint). If Paint says they're too close from there, paint them from another spot as well. Use **Not it?** when it picks the wrong one: it teaches the watch where you aimed.
 - **Wrong device triggers**: use "Not it?" right after to correct it, or paint again from that spot.
+- **"Sent" instead of the device's new state**: the device took longer than two seconds to answer (some locks and cloud devices do). The command still runs; if it fails, Home Assistant's log says why.
 - **Something else**: turn on **Detailed diagnostics** on your watch's device page, use Kestrel until the problem shows, then Settings → Devices & services → Kestrel → your watch → ⋮ → Download diagnostics, and attach it to an issue.
 
 ### Diagnostics and privacy
@@ -255,7 +256,7 @@ By default Kestrel keeps little: probes you run on purpose (More → Probes) and
 - the record of screens, buttons and swipes of every run, and battery levels while pointing;
 - the raw Bluetooth scans of room calibrations.
 
-Home Assistant keeps at most 500 results, 2 million characters in all, for up to 14 days; recorded aim traces and trails never go into Home Assistant's event history. Nothing is written to Home Assistant's log beyond a line when a watch pairs.
+Home Assistant keeps at most 500 results, 2 million characters in all, for up to 14 days; recorded aim traces and trails never go into Home Assistant's event history. Home Assistant's log gets a line when a watch pairs, and a warning when a slow device fails after the watch was told its command was sent.
 
 A diagnostics download is made to be attached to a public issue. It never holds a token (Home Assistant only stores a hash of each watch's token, and leaves even that out) or a network address, and every Bluetooth address (the watch hears neighbours' devices too) is replaced by a code that's the same throughout one download, so room matching can still be checked, but can't be turned back into the address. It does hold your device and room names, entity ids and where you painted things; look it over before posting it.
 
@@ -268,7 +269,7 @@ A diagnostics download is made to be attached to a public issue. It never holds 
 
 ## Development
 
-See [docs/development.md](docs/development.md): layout, emulator, branches, test builds and releases.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report a problem or send a change, and [docs/development.md](docs/development.md) for the layout, emulator, branches, test builds and releases.
 
 ```bash
 npm install && npm test
@@ -281,6 +282,6 @@ If you find this useful, you can [sponsor the project](https://github.com/sponso
 
 ## License
 
-[MIT](LICENSE), all of it: the watch app, the Home Assistant integration and the tooling. Forks are welcome; please give them a different name and icon, so people can tell them apart from Kestrel.
+[MIT](LICENSE), all of it: the watch app, the Home Assistant integration and the tooling. The watch app bundles two libraries under their own licences ([notices](THIRD-PARTY-NOTICES.md)). Forks are welcome; please give them a different name and icon, so people can tell them apart from Kestrel.
 
 Kestrel is an independent project and is not affiliated with Zepp Health, Amazfit or Home Assistant.

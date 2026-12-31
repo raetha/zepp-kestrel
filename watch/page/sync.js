@@ -5,7 +5,7 @@
 
 import { METHOD } from '../lib/protocol.js'
 import { note, appVersion, deviceId } from './trail.js'
-import { mergeSection } from '../lib/sync.js'
+import { mergeSection, stillDirty } from '../lib/sync.js'
 import {
   targets,
   areas,
@@ -54,12 +54,13 @@ async function syncNow(ask, only = null, { full = false } = {}) {
   // settings changed on the watch (gesture, instant toggle) that didn't reach Home Assistant yet go first
   const dirty = syncMeta().settingsDirty
   if (dirty.length) {
-    const changed = {}
-    for (const group of dirty) changed[group] = settings()[group]
+    const changed = pick(settings(), dirty)
     const g = await ask(METHOD.SAVE_SETTINGS, { settings: changed }, 15000).catch(() => null)
     if (g && g.ok) {
-      saveSyncMeta({ settingsDirty: [], settingsRev: g.rev })
-      if (g.settings) saveSettings(g.settings)
+      // pressed again meanwhile: the newer value stays, and goes with the next sync
+      const again = stillDirty(syncMeta().settingsDirty, changed, settings())
+      if (g.settings) saveSettings({ ...g.settings, ...pick(settings(), again) })
+      saveSyncMeta({ settingsDirty: again, settingsRev: g.rev })
     }
   }
 
@@ -89,9 +90,7 @@ async function syncNow(ask, only = null, { full = false } = {}) {
   note('sync', { only, full, keys: Object.keys(r), targets: r.targets ? r.targets.length : null, areas: r.areas ? r.areas.length : null })
   if (r.settings) {
     // Home Assistant's settings win, except changes on the watch still on their way
-    const keep = {}
-    for (const group of syncMeta().settingsDirty) keep[group] = settings()[group]
-    saveSettings({ ...r.settings, ...keep })
+    saveSettings({ ...r.settings, ...pick(settings(), syncMeta().settingsDirty) })
     saveSyncMeta({ settingsRev: r.settings_rev })
   }
 
@@ -109,6 +108,13 @@ async function syncNow(ask, only = null, { full = false } = {}) {
     if (m.push) await pushChanges(ask, name, r[revKey])
     out[name] = Object.keys(m.value).length
   }
+  return out
+}
+
+/** Some of an object's entries (null for one that isn't there: removed). */
+function pick(from, keys) {
+  const out = {}
+  for (const key of keys) out[key] = from[key] === undefined ? null : from[key]
   return out
 }
 
@@ -130,13 +136,11 @@ async function pushChanges(ask, name, base) {
   const s = SECTIONS[name]
   const dirty = syncMeta()[s.dirty]
   if (!dirty.length) return true
-  const value = s.read()
-  const changes = {}
-  for (const key of dirty) changes[key] = value[key] === undefined ? null : value[key]
+  const changes = pick(s.read(), dirty)
   const saved = await ask(METHOD.SAVE, { section: name, changes, base }, 15000).catch(() => null)
   if (!saved || !saved.ok) return false
   // anything changed again while this was on its way stays dirty
-  const still = syncMeta()[s.dirty].filter((k) => !dirty.includes(k))
+  const still = stillDirty(syncMeta()[s.dirty], changes, s.read())
   saveSyncMeta({ [s.dirty]: still, ...(saved.stale ? {} : { [s.rev]: saved.rev }) })
   return true
 }

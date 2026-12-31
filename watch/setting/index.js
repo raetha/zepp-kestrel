@@ -236,9 +236,9 @@ function describe(e) {
     case 'snap':
       return `${e.gesture}: ${e.hz} Hz accel, ${e.gyroHz} Hz gyro, peak ${e.peakDev}, width ${e.widthMs} ms, gyro ${e.gyroPeak}°/s`
     case 'tilt':
-      return `${e.recording || e.pose || 'tilt'}: ${(e.phases || []).map((p) => `${p.phase} ${p.heading}°`).join(', ') || `${e.heading}°`}`
+      return `${e.recording}: ${(e.phases || []).join(', ')}` // each "phase: heading" (summarize() in lib/side.js)
     case 'ble':
-      return `${e.room}: ${e.total} heard, ${e.stable} stable`
+      return `${e.room}: ${e.stable} steady devices`
     case 'latency':
       return e.haError
         ? `watch↔phone p50 ${e.watchPhoneMs.p50} ms; HA error: ${e.haError}`
