@@ -21,7 +21,7 @@ from components import GITHUB, PAGES, REPO  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("version")
-ap.add_argument("--test-build", type=int, help="a dev pre-release: its run number")
+ap.add_argument("--test-build", type=int, help="a dev pre-release: its number (the n of X.Y.Z-dev.n)")
 args = ap.parse_args()
 
 install = f"""Kestrel has two parts, released together under one version: update both.
