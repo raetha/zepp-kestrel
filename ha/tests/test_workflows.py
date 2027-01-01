@@ -44,3 +44,16 @@ def test_the_gate_covers_every_check_job() -> None:
     jobs = WORKFLOWS["build.yml"]["jobs"]
     assert jobs["ci"]["name"] == "CI passed"
     assert set(jobs["ci"]["needs"]) == {job_id for job_id, job in jobs.items() if "if" not in job}
+
+
+def test_the_watch_test_build_is_renewed_in_time() -> None:
+    """Zepp's codes last 7 days: a run at least every 3 leaves room for one to fail. GitHub runs the default
+    branch's schedules, so the schedule only starts dev's build.yml, and works from any branch."""
+    triggers = {name: workflow[True] for name, workflow in WORKFLOWS.items()}  # YAML reads "on" as true
+    assert [name for name, on in triggers.items() if "schedule" in on] == ["renew.yml"]
+    assert [entry["cron"].split()[2] for entry in triggers["renew.yml"]["schedule"]] == ["*/3"]
+    assert "workflow_dispatch" in triggers["build.yml"]
+    renew = WORKFLOWS["renew.yml"]["jobs"]["renew"]
+    assert renew["permissions"] == {"actions": "write"}
+    assert "workflows/build.yml/dispatches\" -f ref=dev" in renew["steps"][-1]["run"]
+    assert "workflow_dispatch" in WORKFLOWS["build.yml"]["jobs"]["preview-check"]["if"]

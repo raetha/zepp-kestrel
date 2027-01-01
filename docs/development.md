@@ -126,15 +126,15 @@ What the emulator can and can't tell you:
 
 ### The emulator on GitHub
 
-Where Zepp's servers can't be reached (most sessions), run the **Emulator check** workflow (`.github/workflows/emulator.yml`) on the branch to check, by hand: `gh api -X POST repos/raetha/zepp-kestrel/actions/workflows/emulator.yml/dispatches -f ref=<branch>`. It runs `tools/emu_check.sh`: every screen with a pretend phone, again with 1000 devices and long names, and with no phone. Each screen is a `SHOT <name> <base64 JPEG>` line in the job log, followed by the firmware's errors; an error fails the run. The `model` input also sweeps one other watch model.
+Where Zepp's servers can't be reached (most sessions), run the **Emulator check** workflow (`.github/workflows/emulator.yml`) by pushing the commit to check to `try/emulator` (`git push -f origin <branch>:try/emulator`). It runs `tools/emu_check.sh`: every screen with a pretend phone, again with 1000 devices and long names, and with no phone. Each screen is a `SHOT <name> <base64 JPEG>` line in the job log, followed by the firmware's errors; an error fails the run. To sweep other watch models, run it by hand with the `model` input once `main` has the file (from the first release on); until then, give the `model` job a matrix in a commit on `try/emulator` only.
 
 ## Branches and releases
 
-`main` holds releases only: each commit on it is one release, squash-merged from a pull request, so its history reads release by release. Day-to-day work happens on other branches.
+`main` holds releases only: each commit on it is one release, squash-merged from a pull request, so its history reads release by release. Day-to-day work happens on other branches. Until the first release it holds the bare minimum instead: a README pointing to `dev`, the licence, what the Marketplace needs to find the repository (`hacs.json`, the integration's manifest and a placeholder), Dependabot's settings, `renew.yml`, and a `build.yml` that only checks those (GitHub starts `dev`'s by hand only when `main` has a file of that name).
 
 | Branch | What goes there | What a push does |
 | --- | --- | --- |
-| `main` | One squash-merged commit per release. Never pushed to directly. | Releases the version if it has no tag yet, and rebuilds the install site. |
+| `main` | The default branch. One squash-merged commit per release. Never pushed to directly. | Releases the version if it has no tag yet, and rebuilds the install site. |
 | `dev` | Work that's been adopted, ready for the next release. The changelogs' `## [Unreleased]` sections are kept up to date here. | Publishes the DEV test build on the [test-build page](https://raetha.github.io/zepp-kestrel/dev/). |
 | `try/<topic>` | Experiments that may be dropped. Branched from `dev`. | CI checks only (tests and Zeus build). |
 
@@ -143,7 +143,7 @@ Day to day:
 1. Claude runs `dev`: small, settled changes go straight onto it, and `dev` must stay releasable.
 2. Anything exploratory or larger starts on `try/<topic>` with a pull request into `dev`, so CI runs first. If it's adopted, Claude squash-merges it into `dev` (one commit with a clear message) once CI is green; a change that needs the owner's decision waits on its branch until they've seen it. Never open a draft pull request (a session can't mark one ready). If it's dropped, delete the branch and note the idea in `docs/design.md`.
 3. Each adopted change adds a line under `## [Unreleased]` in `CHANGELOG.md`, written for someone installing Kestrel, under **Watch app** or **Home Assistant integration** (a change to both says so).
-4. After each push to `dev`, check that its CI run passed, scheduled runs since the last look included (`gh api "repos/raetha/zepp-kestrel/actions/runs?branch=dev"`): a failed run publishes no test build, and lets the preview QR code expire. Then test on the watch from the test-build page.
+4. After each push to `dev`, check that its CI run passed, and the "Renew the watch test build" runs since the last look (`gh api repos/raetha/zepp-kestrel/actions/runs`): a failed run publishes no test build, and lets the preview QR code expire. Then test on the watch from the test-build page.
 5. A change taken from someone else's pull request or issue credits them in its changelog line: `thanks to @login ([#N](link))`.
 
 **One version for both parts.** The watch app and the integration are released together under one version (`watch/app.json`, `watch/lib/version.js` and `custom_components/kestrel/manifest.json` hold the same `X.Y.Z`; CI checks), with one changelog and one tag, `X.Y.Z`. A release that changes only one part still bumps the shared version; its notes say which part changed. `dev` holds the expected next version: with the first change after a release, set it to what that change calls for under semver, and raise it when a later change calls for more. Changes users don't get (docs, CI, tooling) don't move it.
@@ -161,11 +161,10 @@ Releasing (only when the owner asks):
 Rehearsed on December 31, 2026 without publishing: `release-plan` gives "RELEASE 0.1.0", and the notes, `kestrel.zip` and the install page come out right. In order, once the owner has tried the newest test build and says to release:
 
 1. On `dev`, with step 1 above: delete `DRAFT`, delete the README's "No release yet" line, and leave `version.code` at 1 (the store has never had a package). None of this publishes a test build.
-2. Pull request 8 (`dev` into `main`) becomes the release's: title "Kestrel 0.1.0", description the new changelog section. Until then it stays unmerged, so that Kestrel's code reaches `main` with its first release (the owner, Dec 31, 2026).
+2. Pull request 8 (`dev` into `main`) becomes the release's: title "Kestrel 0.1.0", description the new changelog section. Until then it stays unmerged, so that Kestrel's code reaches `main` with its first release (the owner, Dec 31, 2026). `main`'s code scanning starts with it, since there's nothing to scan there before.
 3. After the merge, check the release has the `.zpk`, `.zab`, packages and `kestrel.zip`, that the install page shows 0.1.0, and that `dev` was reset.
-4. The owner makes `main` the default branch. Then run Build and publish by hand once from `main` (Actions → Run workflow) and check that it renews the watch's preview code: from then on the scheduled refresh runs from there.
-5. On the owner's watch: delete any old app called just "Kestrel" from October first (same app ID, higher version code). Install 0.1.0 from the install page, pair it and take over the test build's setup.
-6. The store: [docs/store.md](store.md).
+4. On the owner's watch: delete any old app called just "Kestrel" from October first (same app ID, higher version code). Install 0.1.0 from the install page, pair it and take over the test build's setup.
+5. The store: [docs/store.md](store.md).
 
 Where the changelog shows up: each GitHub release's notes are its changelog section plus install steps for both parts (`tools/release_notes.py`), and HACS shows those for the integration; the install page shows the latest release's section ("What's new"); the test-build page and the integration's dev pre-releases show the `[Unreleased]` section; the store's update notes are copied from the release notes by hand.
 
@@ -182,6 +181,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 Repository settings (owner, one time):
 
+- **Settings → General → Default branch:** `main`.
 - **Settings → Pages → Source: GitHub Actions.** Without this the deploy step fails and no test build is published.
 - **Settings → Environments → github-pages → Deployment branches and tags**: add `dev` next to `main`. By default only `main` may deploy, so test builds from `dev` fail with "Branch "dev" is not allowed to deploy to github-pages due to environment protection rules".
 - **Settings → Rules → Rulesets**: one for `main` (no deletion, no force pushes, a pull request before merging, squash only). **Require status checks:** `CI passed`. **Require code scanning results:** CodeQL.
@@ -195,7 +195,7 @@ Repository settings (owner, one time):
 - **Every push and pull request:** `zepp-devkit release-plan` (fails if the three version files disagree or, once `DRAFT` is gone, if the changelog has no section for the release: `[Unreleased]` is enough on `dev`, `main` and pull requests into it need `## [X.Y.Z]`), `npm test`, a Zeus build of the watch app, the HA component's tests with at least 95% coverage (`ha-tests`, Python 3.14; `test_workflows.py` there checks the workflows' own rules), and `validate`: Home Assistant's hassfest and the HACS repository checks.
 - **On `main`, when the `X.Y.Z` tag doesn't exist yet:** creates the tag and a GitHub release, with notes from the changelog plus install instructions (`tools/release_notes.py`). The integration's dev pre-releases carry the changelog's `[Unreleased]` section.
 - **`CI passed`:** a gate job that passes only when every check above did; it's the one status check the `main` ruleset requires, so jobs can change without touching the ruleset. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git.
-- **On `dev` and `main`, and every 3 days (schedule):** publishes the test builds that are due, from the tip of `dev`, and redeploys the Pages site with the watch app's ("Test builds" below). The public install page only ever offers released versions.
+- **On `dev` and `main`, and by hand:** publishes the test builds that are due, from the tip of `dev`, and redeploys the Pages site with the watch app's ("Test builds" below). The public install page only ever offers released versions.
 
 ### The integration's releases and HACS
 
@@ -211,22 +211,20 @@ The watch app's test build is on an unlisted page: **https://raetha.github.io/ze
 | Run | Watch app | Integration |
 | --- | --- | --- |
 | Push to `dev` | Only if the watch app (or a library bundled into it) changed | Only if it changed |
-| Every 3 days, or by hand | Always: a fresh QR code, under the same name if nothing changed | Only if it changed and isn't out yet |
+| By hand, which `renew.yml` does every 3 days | Always: a fresh QR code, under the same name if nothing changed | Only if it changed and isn't out yet |
 | Push to `main` | Always, from the tip of `dev`, with the install page | Never (a release publishes its own) |
 
 **There is always a watch test build to install** (the owner's rule, Dec 31, 2026). Zepp's preview codes stop working 7 days after the upload, so without a refresh a quiet week would leave nobody able to install Kestrel. That holds at least until Kestrel is in Zepp's store and people can go back to a released build there. What keeps it so:
 
-- The schedule uploads the same code again every 3 days. Runs often start hours late, so that leaves room for one to fail before the code expires.
+- `.github/workflows/renew.yml` starts Build and publish on `dev` every 3 days and waits for it, which uploads the same code again. Runs often start hours late, so that leaves room for one to fail before the code expires. GitHub runs schedules from the default branch's files, so `main` and `dev` hold the same `renew.yml`: change it on both. Everything it needs is in `dev`'s own workflow and tools, so nothing on `main` can fall behind.
 - A refresh doesn't wait for the integration's tests: in December 2026 a change in Home Assistant broke those, and the code lapsed. The run still fails, so it's noticed.
-- A refresh whose upload fails leaves the page alone while its code still works, and the run fails (`preview-check`), so GitHub emails the owner. The usual cause is an expired Zepp login.
+- A refresh whose upload fails leaves the page alone while its code still works, and the run fails (`preview-check`), then `renew.yml`'s too, so GitHub emails the owner. The usual cause is an expired Zepp login.
 - Under the preview code, folded away, the page has our own `.zpk` package's QR code. It never expires, but gets no Settings page.
-- GitHub pauses a public repository's schedules after 60 days without activity. Any commit in that time prevents it. Once paused, open Actions → Build and publish, choose Enable workflow, then Run workflow.
+- GitHub pauses a public repository's schedules after 60 days without activity, so `renew.yml` enables itself again each time it runs. If it's paused anyway, open Actions → Renew the watch test build, choose Enable workflow, then Run workflow.
 
 The integration's builds never expire, so nothing refreshes them, and its users aren't offered an update that changes nothing.
 
 **Versions** are `<X.Y.Z>-dev.<n>`: X.Y.Z is the expected next version (the next patch while `dev` still holds a released one), and n counts test builds, one count for both parts. A change to only one part leaves the other at its older number, so the two often differ; neither compares itself with the other. A refresh keeps the name. The watch's version code is the workflow's run number, since Zepp needs it to rise with every upload. The page's `dev/builds.json` holds the watch app's last build, for the next run to compare with; the integration's is its newest tag.
-
-**When `main` is the default branch,** the schedule runs `main`'s copy of the workflow and of `tools/test_build.py`, on `dev`'s watch app. A change to how that workflow calls `tools/make_dev_variant.py` or zepp-devkit then needs to reach `main` too (a pull request with no release) before `dev` depends on it, or the refresh fails.
 
 
 - `tools/make_dev_variant.py` copies `watch/` to `watch-dev/` (ignored by git) as "Kestrel DEV": its own app ID (1134161, registered in Zepp's developer console), the test build's version, and that version stamped into `lib/version.js`.

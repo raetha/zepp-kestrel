@@ -10,13 +10,12 @@ name: Build and publish
 # Test builds, from the tip of `dev` (tools/test_build.py decides; docs/development.md -> "Test builds"):
 #  - the watch app ("DEV", its own app ID, installs next to the release) goes to the unlisted
 #    page https://raetha.github.io/zepp-kestrel/dev/, uploaded with `zeus preview` when the
-#    ZEPP_* secrets are there. Pushes to dev that change it, pushes to main, manual runs and the
-#    schedule publish it, and redeploy the install site from the latest release with it.
+#    ZEPP_* secrets are there. Pushes to dev that change it, pushes to main and manual runs
+#    publish it, and redeploy the install site from the latest release with it.
 #  - the integration goes to a GitHub pre-release for HACS, only when it changed.
-# Every 3 days (schedule, which runs the default branch's copy of this file): uploads the watch
-# app again, changed or not, because Zepp's preview codes stop working after 7 days. Runs start
-# hours late at times, so 3 days leaves room for one to fail. One that can't upload fails, which
-# is how an expired Zepp login gets noticed.
+# Every 3 days renew.yml starts a manual run of this on dev: it uploads the watch app again,
+# changed or not, because Zepp's preview codes stop working after 7 days. One that can't upload
+# fails, which is how an expired Zepp login gets noticed.
 #
 # Adapted from raetha/zepp-watch-faces. ha/tests/test_workflows.py checks the rules below.
 
@@ -24,9 +23,7 @@ on:
   push:
     branches: [main, dev]
   pull_request:
-  workflow_dispatch:      # manual run: rebuild the install site and test build
-  schedule:
-    - cron: "17 9 */3 * *"  # refresh the watch app's Zepp preview before it expires (7 days)
+  workflow_dispatch:      # by hand, and every 3 days from renew.yml: rebuild the install site and test build
 
 permissions:
   contents: read
@@ -455,12 +452,13 @@ jobs:
             echo "::warning::dev has changes that weren't released: left as it is"
           fi
 
-  # Scheduled runs exist to keep the test build's preview valid: if it didn't upload (an
-  # expired Zepp login, missing secrets), fail the run so GitHub emails the owner. Pushes
-  # keep treating it as a warning. Runs after the site is deployed with the fallback codes.
+  # Manual runs (renew.yml's too) exist to keep the test build's preview valid: if it didn't upload
+  # (an expired Zepp login, missing secrets), fail the run; renew.yml then fails too, so GitHub
+  # emails the owner. Pushes keep treating it as a warning. Runs after the site is deployed with
+  # the fallback codes.
   preview-check:
     needs: [build, pages]
-    if: always() && github.event_name == 'schedule'
+    if: always() && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
