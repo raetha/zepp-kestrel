@@ -54,15 +54,6 @@ walk() {
 }
 
 zepp-devkit emu setup
-python3 - <<'PY'
-import os, zepp_devkit
-p = os.path.join(os.path.dirname(zepp_devkit.__file__), "emu/prepare.py")
-s = open(p).read()
-old = '        if info.filename.startswith("assets/"):\n'
-assert old in s
-s = s.replace(old, '        if info.filename.startswith("assets/"):\n            print("ASSET", info.filename, file=__import__("sys").stderr)\n        if info.filename.startswith("assets/") and (src_assets / info.filename[7:]).is_file():\n')
-open(p, "w").write(s)
-PY
 
 for language in pseudo $(cd watch/page/i18n && ls -- *.po | sed 's/\.po$//' | grep -vx en-US || true); do
   python3 tools/store/make_demo.py --language "$language"
