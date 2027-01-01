@@ -5,6 +5,7 @@
   "description": "Kestrel: point at a smart-home device with an Amazfit / Zepp OS watch and trigger it",
   "license": "MIT",
   "scripts": {
+    "postinstall": "node tools/patch_zml.mjs",
     "test": "node --test watch/test/*.test.mjs",
     "build": "cd watch && zeus build",
     "emu": "zepp-devkit emu",

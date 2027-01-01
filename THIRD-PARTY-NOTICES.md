@@ -4,7 +4,7 @@ Kestrel is MIT licensed ([LICENSE](LICENSE)). The watch app's packages also cont
 
 ## @zeppos/zml
 
-Zepp Health's library for messages between the watch and the phone. Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0. Unmodified; source: https://www.npmjs.com/package/@zeppos/zml
+Zepp Health's library for messages between the watch and the phone. Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0. Changed in one place: a class field is renamed so that Zepp's compiler accepts it (`tools/patch_zml.mjs`). Source: https://www.npmjs.com/package/@zeppos/zml
 
 ## simple-statistics
 
