@@ -31,7 +31,7 @@ Not every install gets a Settings page in the Zepp app, and typing an address or
 - **Paints, rooms, settings**: master copy in Home Assistant (`watchdata.py`), editable in Configure and through entities; the watch syncs by revision (`watch/lib/sync.js`).
 - **Room**: the watch's Bluetooth fingerprint, or a Home Assistant sensor (Bermuda, ESPHome proxies, room sensors).
 - **Round trip**: `POST /api/kestrel/fire` returns the new state (and brightness for lights). A device that takes longer than two seconds is answered as `pending` and carries on, since the phone gives up on an address after 2.5 s; the retry it then sends (same `seq`) joins the command instead of running it twice.
-- **Automations**: the `kestrel_fired` event, and per-watch entities.
+- **Automations**: each watch's Trigger event entity (the action is its event type: `toggle`, `dim` or `volume`), the `kestrel_fired` event with the same details, and the other per-watch entities.
 
 Entities without an area show under "No area".
 

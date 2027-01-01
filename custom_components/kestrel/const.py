@@ -48,6 +48,11 @@ def signal_watch_updated(watch_id: str) -> str:
     return f"{DOMAIN}_watch_updated_{watch_id}"
 
 
+def signal_watch_fired(watch_id: str) -> str:
+    """Dispatcher signal: a watch ran an action (the action, the event entity's attributes, the context)."""
+    return f"{DOMAIN}_watch_fired_{watch_id}"
+
+
 SUPPORTED_DOMAINS = (
     "light",
     "switch",

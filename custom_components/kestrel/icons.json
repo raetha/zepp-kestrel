@@ -1,5 +1,10 @@
 {
   "entity": {
+    "event": {
+      "trigger": {
+        "default": "mdi:gesture-tap-button"
+      }
+    },
     "sensor": {
       "last_triggered": {
         "default": "mdi:gesture-tap"

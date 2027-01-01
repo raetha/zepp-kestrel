@@ -44,6 +44,7 @@ from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.network import NoURLAvailableError, get_url, is_cloud_connection
 from homeassistant.util.network import is_local
 from homeassistant.util import dt as dt_util
@@ -59,6 +60,7 @@ from .const import (
     PROBE_MAX_BYTES,
     SIDE_HEADER,
     TOKEN_HEADER,
+    signal_watch_fired,
 )
 from .targets import MAX_TARGETS, action_fits, is_offered, list_targets, service_call, volume_call
 from .watchdata import SECTIONS, areas, current_room, settings_of
@@ -399,8 +401,8 @@ class RoomView(_WatchView):
 async def _run_command(
     hass: HomeAssistant, watches: Watches, watch: dict[str, Any], target: str, action: str, body: dict[str, Any]
 ) -> dict[str, Any]:
-    """Run a watch's action on a target it's offered, note it on the watch's sensors and fire
-    kestrel_fired. -> the reply for the watch."""
+    """Run a watch's action on a target it's offered, note it on the watch's sensors, and fire
+    kestrel_fired and the watch's event entity. -> the reply for the watch."""
     volume: tuple[int, bool] | None = None
     if action == "volume":
         # twisting at a media player: limited per twist, capped, and at most one twist a second
@@ -439,6 +441,7 @@ async def _run_command(
             "at": dt_util.utcnow().isoformat(),
         },
     )
+    area_id = room["id"] if room else None
     hass.bus.async_fire(
         EVENT_FIRED,
         {
@@ -447,9 +450,12 @@ async def _run_command(
             "target": target,
             "action": action,
             "via": via,
-            "area_id": room["id"] if room else None,
+            "area_id": area_id,
         },
         context=context,
+    )
+    async_dispatcher_send(
+        hass, signal_watch_fired(watch["id"]), action, {"target": target, "via": via, "area_id": area_id}, context
     )
     reply: dict[str, Any] = {"ok": True, "state": state.state if state else None}
     if state is not None and state.domain == "light" and state.attributes.get("brightness") is not None:
