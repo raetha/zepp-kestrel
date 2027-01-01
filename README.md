@@ -1,5 +1,5 @@
-# WristWand
+# Kestrel
 
-Point your Amazfit watch at a smart-home device and trigger it. An open-source pointing remote for Zepp OS watches, built around Home Assistant.
+Point your Amazfit watch at a smart-home device and trigger it: an open-source pointing remote for Zepp OS watches, built around [Home Assistant](https://www.home-assistant.io/).
 
-Work in progress on the [`dev`](https://github.com/raetha/zepp-wristwand/tree/dev) branch; `main` gets one commit per release.
+Nothing is released yet: the work, its guide and how to try it are on the [`dev` branch](https://github.com/raetha/zepp-kestrel/tree/dev).
