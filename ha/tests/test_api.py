@@ -7,6 +7,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_capture_events, a
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
 from custom_components.kestrel.const import DOMAIN, EVENT_FIRED, TOKEN_HEADER
+from custom_components.kestrel.watches import Watches
 
 from .common import pair_over_http
 
@@ -214,15 +215,65 @@ async def test_pairing_only_from_the_home_network(hass, setup_entry, hass_client
         assert res.status == HTTPStatus.FORBIDDEN
 
 
+def _adapters(*networks):
+    """ifaddr's answer for interfaces with these IPv6 addresses: (address, prefix length)."""
+    from types import SimpleNamespace
+
+    ips = [SimpleNamespace(is_IPv6=True, ip=(ip, 0, 0), network_prefix=prefix) for ip, prefix in networks]
+    ips.append(SimpleNamespace(is_IPv6=False, ip="203.0.113.5", network_prefix=24))
+    return [SimpleNamespace(ips=ips)]
+
+
 def test_from_home_needs_a_local_address(hass):
     from types import SimpleNamespace
+    from unittest.mock import patch
 
     from custom_components.kestrel.http import _from_home
 
-    assert _from_home(hass, SimpleNamespace(remote="192.168.1.20"))
-    assert _from_home(hass, SimpleNamespace(remote="127.0.0.1"))
-    assert not _from_home(hass, SimpleNamespace(remote="8.8.8.8"))
-    assert not _from_home(hass, SimpleNamespace(remote=None))
+    def home(address):
+        return _from_home(hass, SimpleNamespace(remote=address), Watches(hass, "x"))
+
+    with patch("ifaddr.get_adapters", return_value=_adapters(("2001:db8:1:2::10", 64), ("2002:cb00:7105::1", 16))):
+        for address in ("192.168.1.20", "127.0.0.1", "fd00::5", "fe80::1%eth0", "2001:db8:1:2:aaaa::1"):
+            assert home(address), address
+        # another network of the same provider, a tunnel wider than a home network, and IPv4 never by network
+        for address in ("2001:db8:1:3::1", "2002:808:808::1", "8.8.8.8", "203.0.113.9", "::ffff:203.0.113.9", "x", None):
+            assert not home(address), address
+        with patch("custom_components.kestrel.http.is_cloud_connection", return_value=True):
+            assert not home("2001:db8:1:2:aaaa::1")
+
+
+def test_home_networks_follow_the_provider():
+    from ipaddress import ip_address
+    from unittest.mock import patch
+
+    from custom_components.kestrel.home import REREAD_AFTER, HomeNetworks
+
+    old, new = ip_address("2001:db8:1:2::20"), ip_address("2001:db8:9:9::20")
+    home = HomeNetworks()
+    with patch("ifaddr.get_adapters", return_value=_adapters(("2001:db8:1:2::10", 64))) as read:
+        assert home.has(old, now=0) and not home.has(new, now=1)
+        assert read.call_count == 1
+    with patch("ifaddr.get_adapters", return_value=_adapters(("2001:db8:9:9::10", 64))):
+        assert home.has(new, now=REREAD_AFTER) and not home.has(old, now=REREAD_AFTER)
+    with patch("ifaddr.get_adapters", side_effect=OSError("no interfaces")):
+        assert not home.has(new, now=2 * REREAD_AFTER)
+
+
+async def test_a_phone_with_a_public_ipv6_address_at_home(hass, setup_entry, hass_client_no_auth):
+    from unittest.mock import PropertyMock, patch
+
+    from aiohttp.web import BaseRequest
+
+    client = await hass_client_no_auth()
+    with (
+        patch("ifaddr.get_adapters", return_value=_adapters(("2001:db8:1:2::10", 64))),
+        patch.object(BaseRequest, "remote", new_callable=PropertyMock) as remote,
+    ):
+        remote.return_value = "2001:db8:1:2:aaaa::1"
+        assert (await client.get("/api/kestrel/info")).status == HTTPStatus.OK
+        remote.return_value = "2001:db8:1:3::1"
+        assert (await client.get("/api/kestrel/info")).status == HTTPStatus.FORBIDDEN
 
 
 async def test_pairing_names_are_plain_and_pending_pairings_are_capped(hass, setup_entry):
