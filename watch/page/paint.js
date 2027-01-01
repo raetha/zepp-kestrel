@@ -43,7 +43,7 @@ Page(
       build() {
         this.bg = rect({ color: BG.idle }) // first, so it stays behind everything
         this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: t('Paint') })
-        this.msgW = text({ x: 56, y: 80, w: 368, h: 240, value: '' })
+        this.msgW = text({ x: 56, y: 80, w: 368, h: 252, value: '' })
         this.unkeys = listenKeys(() => this.onSelect && this.onSelect())
         this.findRoom()
       },
@@ -169,10 +169,10 @@ Page(
           (ACTION_DOMAINS.includes(target.id.split('.')[0])
             ? t('Pick a spot to point at for it (the sofa, a picture, a corner). Press Start, then sweep slowly across that spot for 15 s.')
             : t("Stand where you'd use it and point at it. Press Start, then sweep slowly across it for 15 s.")) +
-            (spots ? `\n\n${t('Spots painted so far: {n}.', { n: spots })}` : ''),
+            (spots ? `\n${t('Spots painted so far: {n}.', { n: spots })}` : ''),
         )
         this.onSelect = () => this.paint()
-        this.add(button({ x: 110, w: 260, y: 326, h: 58, label: t('Start'), primary: true, onClick: () => this.paint() }))
+        this.add(button({ x: 110, w: 260, y: 334, h: 54, label: t('Start'), primary: true, onClick: () => this.paint() }))
         this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Back'), onClick: () => this.list() }))
       },
 
