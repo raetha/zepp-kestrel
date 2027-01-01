@@ -11,15 +11,18 @@ What's in place, what's left, and where the store-facing text is. Zepp's own gui
   2. on the emulator: `zepp-devkit emu install watch-store`, open it (`apps`, then the newest Kestrel), and save 480×480 shots as `watch/docs/store/raw/1-home.png`, `2-point.png` (Point → tap to trigger), `3-paint.png` (Paint a device → Living room) and `4-more.png`;
   3. `python3 tools/store/assets.py` writes the store images and the README's picture.
 - **Privacy statement:** `PRIVACY.md`. Kestrel sends nothing to the developer or any third party; it talks only to the user's own Home Assistant.
-- **Languages:** the store text is in English, Simplified and Traditional Chinese. The watch app itself is English only (`app.json` has `en-US`), which the descriptions say.
+- **Languages:** English only, like the watch app (`app.json` has `en-US`): Zepp's [review rules](https://github.com/zepp-health/zeppos-docs/blob/main/docs/distribute/review-guidelines.md) want a listed language's texts, screenshots and app name to match it. Simplified and Traditional Chinese texts are kept in `listing.md` for when the app is translated.
+- **Plain HTTP:** the same rules ask for HTTPS. Kestrel usually talks plain HTTP to Home Assistant inside the home, as Home Assistant does by default, so the description says so, and `listing.md` has the explanation in case the review asks.
 
 ## Left to do at the first release
 
 1. **Release** the watch app and the Home Assistant integration together (`docs/development.md` → "The first release"). The store listing points people to the integration, so it must be on GitHub first. Everything from here on happens in the owner's Zepp Console, by the owner.
 2. **Supported devices:** the Console detects them from the `.zab`. Untick the watches on Zepp OS 3.x (Falcon, Cheetah round and square, Cheetah Pro, T-Rex Ultra, Active) and the Active Edge: the README's table lists them as not supported. Kestrel also needs a compass: leave a model out if its specifications say it has none.
-3. **Country or region, category** (see the listing), then the text, images, permissions, privacy statement and work statement from `listing.md`.
-4. **Submit for approval.** If the review asks for a test account or a demo: Kestrel needs the user's own Home Assistant, so describe the flow (pair, paint, point) and link the README.
-5. **After approval:** check that a store update replaces the phone part of the app (Home Assistant's Phone app version sensor, after the next update), and add the store link to the README, the install page (`tools/build_site.py`) and the release notes (`STORE_LINK` in `tools/release_notes.py`).
+3. **Screenshots of a square watch.** The four in `watch/docs/store/` are round, and Zepp's rules want some for each screen shape the package covers (three or more is their advice). Take them on a square emulator image (the Bip 6) with the steps above and `zepp-devkit store-images --shape square`, or leave the square watches out of the listing.
+4. **Country or region, category** (see the listing), then the text, images, permissions, privacy statement and work statement from `listing.md`.
+5. **A support address** in the description is Zepp's recommendation. The listing has the GitHub issues page; an email address is the owner's choice.
+6. **Submit for approval.** If the review asks for a test account or a demo: Kestrel needs the user's own Home Assistant, so describe the flow (pair, paint, point) and link the README.
+7. **After approval:** check that a store update replaces the phone part of the app (Home Assistant's Phone app version sensor, after the next update), and add the store link to the README, the install page (`tools/build_site.py`) and the release notes (`STORE_LINK` in `tools/release_notes.py`).
 
 ## Later versions
 

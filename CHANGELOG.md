@@ -11,7 +11,7 @@ The first release of Kestrel. Point your Amazfit watch at a light, a lock or a s
 **Watch app**
 
 - **Paint and point:** paint each device once from where you use it, then hold your arm out at it. The screen turns green when Kestrel has locked on. Scenes, scripts and buttons can be painted on any spot you like.
-- **Trigger your way:** the select button, a tap, a wrist flick, a finger snap or finger tap (calibrated to you), or just by holding the aim. Locks always ask for a confirming tap, and "Not it?" fixes a wrong pick.
+- **Trigger your way:** the select button (the upper one on watches with two), a tap, a wrist flick, a finger snap or finger tap (calibrated to you), or just by holding the aim. Locks always ask for a confirming tap, and "Not it?" fixes a wrong pick.
 - **Dimming and volume:** roll your wrist to dim a light or change a media player's volume.
 - **Rooms:** Kestrel tells which room you're in from nearby Bluetooth devices, or from a room sensor in Home Assistant, so it doesn't pick the lamp next door.
 - **Gets better with use:** clear triggers you didn't correct slowly refine where each device is.

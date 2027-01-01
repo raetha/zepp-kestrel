@@ -111,6 +111,8 @@ zepp-devkit emu apps                   # open the app list
 zepp-devkit emu tap 240 362            # Kestrel's row (below Settings on a fresh watch)
 zepp-devkit emu tap 240 148            # tap anything; long-press: tap x y 2.5
 zepp-devkit emu swipe 5 240 300 240    # back
+zepp-devkit emu key home               # upper button of a two-button watch (KEY_HOME)
+zepp-devkit emu key ret                # select button of a four- or five-button watch (KEY_SELECT)
 zepp-devkit emu key backspace          # lower button
 zepp-devkit emu shot out.png           # 480x480 screenshot
 zepp-devkit emu stop
@@ -119,6 +121,7 @@ zepp-devkit emu stop
 What the emulator can and can't tell you:
 
 - **It shows** real widget layout and text, page navigation, permission checks, and JavaScript errors (in `tools/.emu/serial.log`).
+- **Buttons.** Every image takes both `home` and `ret`, whatever buttons the watch has, so try both: on a two-button watch the upper button is `home`, which leaves the app on every screen but Point (`home: true` in `listenKeys()`). Tried on January 1, 2027 on the Balance, Balance 2, Active 2, Active Max, Bip 6 and Bip Max images. `keyNumber` and `keyType` don't tell reliably which watch it is: the Balance 2 image says it has one button.
 - **No phone.** The side service and settings page don't run, so every watch → phone request fails. The probes show "Phone not reachable"; that's the expected result.
 - **Sensors are synthetic.** Accelerometer and gyro report about 25 Hz in every frequency mode, the compass wanders, and Bluetooth scans find nothing. Measure on the watch.
 - **Startup log line.** Every launch logs `Mini Program Error TypeError: cannot set property 'exports' of undefined` from `app.js`, after ZML's `BaseApp` has registered the app. Everything keeps working. Check whether the real watch logs it too.

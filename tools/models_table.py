@@ -27,7 +27,7 @@ def table() -> str:
             f"| {m['name']} | {m['screen']} | {m.get('api') or '< 3.6'} | {STATUS[m['status']]} | "
             f"{m.get('compass') or '–'} | {m.get('gyro') or '–'} | {m.get('note') or ''} |"
         )
-    return "\n".join(rows) + f"\n\nChecked {data['checked']}. Compass and gyroscope are from the watches' specifications (\"not confirmed\": not found in them).\n"
+    return "\n".join(rows) + f"\n\nChecked {data['checked']}. API is the newest level on Zepp's device list of {data['api_checked']}; the emulator images can be older. Compass and gyroscope are from the watches' specifications (\"not confirmed\": not found in them).\n"
 
 
 readme = REPO / "README.md"

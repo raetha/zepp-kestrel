@@ -1,11 +1,12 @@
 {
- "about": "Watch models for the README table and the install pages' watch picker (tools/model_picker.py). status: tested (on a real watch), emulator (ran on its emulator image: tools/compat/sweep.mjs), untested (no usable emulator image; uses a package that ran on another model), unsupported. Compass and gyro come from specifications (the emulator feeds made-up sensor data on every model). Models marked tested or emulator needn't be checked again.",
+ "about": "Watch models for the README table and the install pages' watch picker (tools/model_picker.py). status: tested (on a real watch), emulator (ran on its emulator image: tools/compat/sweep.mjs), untested (no usable emulator image; uses a package that ran on another model), unsupported. Compass and gyro come from specifications (the emulator feeds made-up sensor data on every model). Models marked tested or emulator needn't be checked again. api: the newest level on Zepp's device list (api_checked), which can be above the emulator image's.",
  "checked": "2026-10-24",
+ "api_checked": "2026-12-31",
  "models": [
   {
    "name": "Balance 3",
    "screen": "round 480",
-   "api": "4.4",
+   "api": "5.0",
    "sources": [
     11141376,
     11141377,
@@ -22,7 +23,7 @@
   {
    "name": "Balance 2",
    "screen": "round 480",
-   "api": "4.2",
+   "api": "5.0",
    "sources": [
     9568512,
     9568513,
@@ -39,7 +40,7 @@
   {
    "name": "Balance",
    "screen": "round 480",
-   "api": "4.0",
+   "api": "3.7",
    "sources": [
     8519936,
     8519937,
@@ -53,7 +54,7 @@
   {
    "name": "Balance Ultra",
    "screen": "round 480",
-   "api": "4.4",
+   "api": "5.0",
    "sources": [
     11075840,
     11075841
@@ -66,7 +67,7 @@
   {
    "name": "Active Max",
    "screen": "round 480",
-   "api": "4.2",
+   "api": "5.0",
    "sources": [
     10813697,
     10813699
@@ -79,7 +80,7 @@
   {
    "name": "T-Rex Ultra 2",
    "screen": "round 480",
-   "api": "4.3",
+   "api": "5.0",
    "sources": [
     10879232,
     10879233,
@@ -93,7 +94,7 @@
   {
    "name": "T-Rex 3",
    "screen": "round 480",
-   "api": "4.0",
+   "api": "5.0",
    "sources": [
     8716544,
     8716545,
@@ -107,7 +108,7 @@
   {
    "name": "T-Rex 3 Pro (48 mm)",
    "screen": "round 480",
-   "api": "4.3",
+   "api": "5.0",
    "sources": [
     10551552,
     10551553,
@@ -121,7 +122,7 @@
   {
    "name": "T-Rex 3 Pro (44 mm)",
    "screen": "round 466",
-   "api": "4.2",
+   "api": "5.0",
    "sources": [
     10682624,
     10682625,
@@ -135,7 +136,7 @@
   {
    "name": "Active 3 Premium",
    "screen": "round 466",
-   "api": "4.3",
+   "api": "5.0",
    "sources": [
     10944768,
     10944769,
@@ -169,7 +170,7 @@
   {
    "name": "Cheetah 2 Pro",
    "screen": "round 466",
-   "api": "4.3",
+   "api": "5.0",
    "sources": [
     11010304,
     11010305,
@@ -214,7 +215,7 @@
   {
    "name": "Bip Max",
    "screen": "square 432×514",
-   "api": "4.4",
+   "api": "5.0",
    "sources": [
     11206915
    ],
@@ -316,7 +317,7 @@
   {
    "name": "Cheetah 2 Ultra",
    "screen": "round 480",
-   "api": "4.3",
+   "api": "5.0",
    "sources": [
     9961728,
     9961729
@@ -329,7 +330,7 @@
   {
    "name": "GTR 4",
    "screen": "466×466",
-   "api": null,
+   "api": "3.6",
    "sources": [
     7930112,
     7930113
@@ -337,12 +338,12 @@
    "status": "unsupported",
    "compass": "",
    "gyro": "",
-   "note": "Zeus builds no package for it (API level below 3.6)."
+   "note": "Zeus builds no package for it."
   },
   {
    "name": "GTS 4",
    "screen": "390×450",
-   "api": null,
+   "api": "3.6",
    "sources": [
     7995648,
     7995649
@@ -350,7 +351,7 @@
    "status": "unsupported",
    "compass": "",
    "gyro": "",
-   "note": "Zeus builds no package for it (API level below 3.6)."
+   "note": "Zeus builds no package for it."
   },
   {
    "name": "GTS 4 Mini",
