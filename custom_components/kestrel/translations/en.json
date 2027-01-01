@@ -148,6 +148,30 @@
     }
   },
   "entity": {
+    "event": {
+      "trigger": {
+        "name": "Trigger",
+        "state_attributes": {
+          "event_type": {
+            "name": "Action",
+            "state": {
+              "toggle": "Triggered",
+              "dim": "Dimmed",
+              "volume": "Volume changed"
+            }
+          },
+          "target": {
+            "name": "Entity"
+          },
+          "via": {
+            "name": "Triggered by"
+          },
+          "area_id": {
+            "name": "Area ID"
+          }
+        }
+      }
+    },
     "sensor": {
       "last_triggered": {
         "name": "Last triggered",

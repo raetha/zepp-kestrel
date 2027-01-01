@@ -3,11 +3,13 @@
 from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
+from pytest_homeassistant.common import async_capture_events, async_mock_service
 
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.kestrel.const import DOMAIN, TOKEN_HEADER
+from custom_components.kestrel.const import DOMAIN, EVENT_FIRED, TOKEN_HEADER
 
 from .common import entity_of, pair
 
@@ -21,7 +23,7 @@ async def test_a_paired_watch_gets_its_entities(hass, setup_entry):
     ids = {e.unique_id for e in er.async_entries_for_device(reg, device.id, include_disabled_entities=True)}
     assert ids == {
         f"{watch['id']}_{k}"
-        for k in ("last_triggered", "room", "last_seen", "address", "phone_version", "painted_devices", "calibrated_rooms", "gesture", "gesture_kind",
+        for k in ("trigger", "last_triggered", "room", "last_seen", "address", "phone_version", "painted_devices", "calibrated_rooms", "gesture", "gesture_kind",
             "instant_toggle", "instant_toggle_delay", "gesture_gyro", "gesture_jolt", "room_source",
             "open_on_point", "learn", "volume_limit", "volume_step_limit", "screen_time", "paint_map", "detailed_diagnostics")
     }
@@ -98,6 +100,71 @@ async def test_last_triggered_and_counts(hass, setup_entry, hass_client_no_auth)
     await hass.async_block_till_done()
     assert hass.states.get(entity_of(hass, watch["id"], "painted_devices", "sensor")).state == "1"
     assert hass.states.get(entity_of(hass, watch["id"], "calibrated_rooms", "sensor")).state == "0"
+
+
+async def test_the_event_entity_fires_with_kestrel_fired(hass, setup_entry, hass_client_no_auth):
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    hass.states.async_set("light.pendants", "on")
+    hass.states.async_set("lock.door", "locked")
+    async_mock_service(hass, "light", "turn_on")
+    calls = async_mock_service(hass, "light", "toggle")
+    watch, token = await pair(hass, setup_entry, "Balance 3")
+    other, _ = await pair(hass, setup_entry, "Other")
+    event = entity_of(hass, watch["id"], "trigger", "event")
+    assert hass.states.get(event).state == "unknown"
+    assert hass.states.get(event).attributes["event_types"] == ["toggle", "dim", "volume"]
+    bus = async_capture_events(hass, EVENT_FIRED)
+    client = await hass_client_no_auth()
+
+    async def fire(**body):
+        res = await client.post("/api/kestrel/fire", json=body, headers={TOKEN_HEADER: token})
+        await hass.async_block_till_done()
+        return await res.json()
+
+    toggle = {"target": "light.pendants", "via": "flick", "room": kitchen.id, "seq": 1}
+    assert (await fire(**toggle))["ok"]
+    first = hass.states.get(event)
+    assert dt_util.parse_datetime(first.state) is not None
+    shown = {k: first.attributes[k] for k in ("event_type", "target", "via", "area_id")}
+    assert shown == {"event_type": "toggle", "target": "light.pendants", "via": "flick", "area_id": kitchen.id}
+    assert shown == {"event_type": bus[0].data["action"], **{k: bus[0].data[k] for k in ("target", "via", "area_id")}}
+    assert first.context.id == bus[0].context.id == calls[0].context.id  # the logbook ties them together
+
+    # a retry, and a lock still to be confirmed, did nothing new
+    assert (await fire(**toggle))["duplicate"]
+    assert (await fire(target="lock.door", seq=2))["needsConfirm"]
+    assert hass.states.get(event).state == first.state and len(bus) == 1
+
+    assert (await fire(target="light.pendants", action="dim", value=10, via="dim", seq=3))["ok"]
+    second = hass.states.get(event)
+    assert second.state > first.state
+    assert second.attributes["event_type"] == "dim" and second.attributes["area_id"] is None
+    assert hass.states.get(entity_of(hass, other["id"], "trigger", "event")).state == "unknown"
+
+
+async def test_an_automation_can_use_the_event_entity(hass, setup_entry, hass_client_no_auth):
+    """The README's example: event.received, for one action on one device."""
+    hass.states.async_set("light.pendants", "on")
+    async_mock_service(hass, "light", "turn_on")
+    async_mock_service(hass, "light", "toggle")
+    ran = async_capture_events(hass, "pendants_triggered")
+    watch, token = await pair(hass, setup_entry)
+    assert await async_setup_component(hass, "automation", {"automation": {
+        "triggers": {
+            "trigger": "event.received",
+            "target": {"entity_id": entity_of(hass, watch["id"], "trigger", "event")},
+            "options": {"event_type": "toggle"},
+        },
+        "conditions": "{{ trigger.to_state.attributes.target == 'light.pendants' }}",
+        "actions": {"event": "pendants_triggered"},
+    }})
+    await hass.async_block_till_done()
+    client = await hass_client_no_auth()
+    for seq, action in enumerate(("toggle", "dim", "toggle")):
+        body = {"target": "light.pendants", "action": action, "value": 10, "seq": seq}
+        assert (await (await client.post("/api/kestrel/fire", json=body, headers={TOKEN_HEADER: token})).json())["ok"]
+        await hass.async_block_till_done()
+    assert len(ran) == 2
 
 
 async def test_switches_change_the_watch_settings(hass, setup_entry):
