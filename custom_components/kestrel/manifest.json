@@ -1,14 +1,26 @@
 {
   "domain": "kestrel",
   "name": "Kestrel",
+  "categories": [
+    "buttons_remotes"
+  ],
   "codeowners": [
     "@raetha"
   ],
-  "config_flow": false,
+  "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
+  "dependencies": [
+    "http",
+    "network"
+  ],
   "documentation": "https://github.com/raetha/zepp-kestrel",
   "integration_type": "hub",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/raetha/zepp-kestrel/issues",
+  "quality_scale": "platinum",
   "requirements": [],
+  "single_config_entry": true,
   "version": "0.1.0"
 }

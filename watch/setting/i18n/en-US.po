@@ -1,0 +1,144 @@
+# Kestrel's texts, in English. Made by tools/texts.mjs from the code: change a text there, not here.
+# To translate Kestrel: docs/translating.md
+msgid ""
+msgstr ""
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: watch/setting/index.js
+msgid "Wrist flick"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Finger snap"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Finger tap"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Watch (Bluetooth)"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Home Assistant sensor"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "not set"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Version"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Kestrel {build} (this settings page), relay protocol {relay}"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "The phone part running now is {build}, relay protocol {relay}. The Zepp app keeps the first phone part it installed, so this can be older than the watch app: that's expected, and the watch says so if it ever needs a newer one."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "The phone part hasn't reported its build yet: open Kestrel on the watch."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Watch settings"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Pair the watch with the Kestrel integration in Home Assistant, then open Kestrel on the watch once: its settings show up here."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Triggering"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Gesture trigger"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Gesture"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Instant toggle"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Hold for"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Instant toggle triggers a device just by holding the aim on it."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Watch"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Open on Point (for the shortcut key)"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Screen stays on"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Learn from use"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Current room from"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Media volume"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Limit"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Change per twist"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Twisting at a media player never raises it above the limit; turning it down always works."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Saved. The watch picks it up when it next syncs."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Not saved"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Changes go to Home Assistant; the watch picks them up when it next syncs. Gesture thresholds and the room sensor: Home Assistant → Kestrel → Configure."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Probe results ({n})"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Clear results"
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Measurements from More → Probes on the watch show up here."
+msgstr ""
+
+#: watch/setting/index.js
+msgid "Point at a device, trigger it"
+msgstr ""
