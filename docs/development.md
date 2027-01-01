@@ -1,6 +1,6 @@
 # Developing Kestrel
 
-This is the canonical guide for the repository. Read it before changing anything. The working model (branches, test builds, release pull requests) follows [raetha/zepp-watch-faces](https://github.com/raetha/zepp-watch-faces).
+This is the canonical guide for the repository. Read it before changing anything. What holds for every Zepp OS project is kept in the owner's `zepp-os` skill, which Claude sessions load; this guide has the parts Kestrel depends on. The working model (branches, test builds, release pull requests) follows [raetha/zepp-watch-faces](https://github.com/raetha/zepp-watch-faces).
 
 ## Layout
 
@@ -90,6 +90,17 @@ We aim for the [integration quality scale](https://developers.home-assistant.io/
 - **Answer a watch within two seconds** (`FIRE_ANSWER_WITHIN`): the phone part gives up on an address after 2.5 s, tries the next one, and repeats the command. `run_once()` in `watches.py` makes a repeat join the command it repeats.
 
 **Options-flow menu titles take no placeholders.** Home Assistant's frontend fills `{placeholders}` in a menu's description and its options, but not in an options-flow menu step's title: a title of `{watch}` showed "Translation [formatjs Error: MISSING_VALUE…]" on a real install, though the flow passed the value (and tests can't see it). Keep titles plain.
+
+## Platform behaviour to know about
+
+Zepp OS behaviour that shaped the code, seen on the emulator or the watch:
+
+- **Timers end with their page,** and pages don't stay open underneath others (Home is rebuilt on the way back). ZML's phone handshake and request timeouts run on the asking page's timers, so leaving a page mid-request left the handshake pending forever and hung every later request. `ask()` in `page/ui.js` adds a backup timer and resets a stuck handshake: always go through it. ZML's `request` waits up to 60 s unless told otherwise.
+- **LocalStorage loses data.** Each page (and the app context) gets its own copy and writes it back later, so what Home's sync saved never reached Paint or Rooms, and a reinstall then lost it all. `page/kv.js` keeps files instead.
+- **The app closes about 10 s after its screen goes off,** and the watch wakes to the watch face. Back pressed after that ends the app. Point uses `setWakeUpRelaunch` to come back.
+- **Permissions:** an `@zos/*` API that needs one throws "PERMISSION DENIED <code>" at runtime without it in `app.json` (`getDeviceInfo()` needs `data:os.device.info`). The emulator catches these.
+- **A build passing says nothing about the preview.** `zeus build` compresses the code before compiling it, `zeus preview` compiles it as it is, and Zepp's compiler refuses class fields called `set`, `get` or `async`.
+- **The watch's own vibration** looks like a snap or tap to the accelerometer: `haptics.onBuzz()` lets gesture detection ignore it.
 
 ## Testing on the emulator
 
