@@ -17,7 +17,7 @@ Kestrel is a watch app (with a small part inside the Zepp phone app) and a Home 
 
 ## Network
 
-The phone talks only to the Kestrel integration in your Home Assistant, at its address on your home network (or a VPN into it); Kestrel refuses requests through Home Assistant Cloud or from public addresses. It never uses Home Assistant's general API. There are no analytics, no advertising and no tracking. The Zepp app and the watch's firmware handle their own data under Zepp's privacy policy.
+The phone talks only to the Kestrel integration in your Home Assistant, at its address on your home network (or a VPN into it); Kestrel refuses requests through Home Assistant Cloud or from public addresses outside your home's own network. It never uses Home Assistant's general API. There are no analytics, no advertising and no tracking. The Zepp app and the watch's firmware handle their own data under Zepp's privacy policy.
 
 ## Removing your data
 

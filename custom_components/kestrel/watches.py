@@ -47,6 +47,7 @@ from .const import (
     WATCH_NAME_MAX,
     signal_watch_updated,
 )
+from .home import HomeNetworks
 from .targets import Offered
 from .watchdata import (
     PAINTS_MAX_DEVICES,
@@ -95,6 +96,7 @@ class Watches:
     entry_id: str
     version: str = ""
     offered: Offered = field(default_factory=Offered)  # devices and entities chosen in Configure
+    home: HomeNetworks = field(default_factory=HomeNetworks)  # IPv6 networks that count as home
     store: Store[dict[str, Any]] = field(init=False)
     probe_store: Store[dict[str, Any]] = field(init=False)
     watches: dict[str, dict[str, Any]] = field(default_factory=dict)

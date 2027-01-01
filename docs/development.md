@@ -14,7 +14,7 @@ This is the canonical guide for the repository. Read it before changing anything
 | `watch/setting/` | Settings page in the Zepp phone app (preview and store installs only). |
 | `watch/test/` | `node --test` suites for `watch/lib/`. |
 | `watch/docs/` | Install QR code and emulator screenshots. |
-| `custom_components/kestrel/` | The Home Assistant component (MIT): the watch API (`http.py`), paired watches and their devices (`watches.py`), targets and service mapping (`targets.py`), config flow, diagnostics, and `quality_scale.yaml` (the status of every quality-scale rule). At the repo root because HACS expects it there. |
+| `custom_components/kestrel/` | The Home Assistant component (MIT): the watch API (`http.py`), which IPv6 addresses count as home (`home.py`), paired watches and their devices (`watches.py`), targets and service mapping (`targets.py`), config flow, diagnostics, and `quality_scale.yaml` (the status of every quality-scale rule). At the repo root because HACS expects it there. |
 | `ha/` | The component's tests (`ha/tests/`, pytest against a real HA core) and `requirements_test.txt`. |
 | `CHANGELOG.md` | Kestrel's version history (watch app and integration, one version); its sections become release notes. |
 | `DRAFT` | Keeps Kestrel from being released until the owner says the first release is ready. |

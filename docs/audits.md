@@ -20,6 +20,12 @@ The steps are the `repo-review` skill's; this list adds what's particular to Kes
 10. **Leftovers and docs:** finished experiments, compatibility with builds nobody runs any more (none before the first release), unused code (CodeQL's "unused" findings), stale comments and docs (`CLAUDE.md`, `docs/`, README, `PRIVACY.md`, the store listing).
 11. **Record it:** a dated section below naming every step with its outcome, and changelog lines for anything users notice.
 
+## 2027-01-01: IPv6 addresses at home
+
+| Severity | Finding | Outcome |
+| --- | --- | --- |
+| Info | A phone at home that reached Home Assistant over IPv6 was refused, since its address there is usually public. Kestrel now accepts an IPv6 address in a network one of Home Assistant's interfaces is on (`home.py`). This widens who can reach the endpoints to devices on the same segment, which IPv4 already let in. | Fine: only networks of /64 or smaller count (a 6to4 tunnel's /16 would hold addresses from all over the internet), they're read again after a minute so a network the provider took back stops counting, a failed read refuses, public IPv4 stays refused, and Home Assistant Cloud is refused first. Tested. |
+
 ## 2027-01-01: `repo-workflow`, with `main` as the default branch
 
 The repository, its GitHub settings and every rule in the skill's current version, compared after the switch; ha-dockhand, zepp-watch-faces and HoardStuff for the settings. Not a full review.
