@@ -76,7 +76,7 @@ jobs:
         run: |
           pip install -r tools/requirements.txt
           npm ci
-          npm install -g @zeppos/zeus-cli@1.9.3
+          npm install -g @zeppos/zeus-cli@1.10.3
 
       - name: Check the changelog and versions, and plan the release
         id: plan

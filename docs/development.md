@@ -29,7 +29,7 @@ This is the canonical guide for the repository. Read it before changing anything
 ```bash
 npm install                                  # @zeppos/zml, device types, ws
 pip install -r tools/requirements.txt        # pillow, qrcode
-npm install -g @zeppos/zeus-cli@1.9.3        # builds the watch app
+npm install -g @zeppos/zeus-cli@1.10.3        # builds the watch app
 
 # the HA component's tests need Python 3.14
 uv venv .venv --python 3.14

@@ -23,7 +23,7 @@ Kestrel: point an Amazfit / Zepp OS watch at a smart-home device and trigger it,
   ```bash
   apt-get update && apt-get install -y libvte-2.91-0 libaio1t64 libsdl2-2.0-0 xvfb xdotool
   pip install --break-system-packages -r tools/requirements.txt   # includes zepp-devkit
-  npm install && npm install -g @zeppos/zeus-cli@1.9.3
+  npm install && npm install -g @zeppos/zeus-cli@1.10.3
   zepp-devkit emu setup && zepp-devkit emu start
   ```
 
