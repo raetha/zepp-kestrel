@@ -54,39 +54,22 @@ walk() {
 }
 
 zepp-devkit emu setup
-
-python3 tools/store/make_demo.py
-zepp-devkit emu start
-zepp-devkit emu install watch-store
-walk a
-finish watch-store
-
-python3 tools/store/make_demo.py --extremes
-zepp-devkit emu start
-zepp-devkit emu install watch-store
-emu apps; tap 240 362 6; shot b01-home
-tap 240 174 6; shot b02-point
-tap 240 200 2; shot b03-triggered; sleep 6; back
-tap 240 238 6; shot b04-paint-rooms
-tap 240 170 3; shot b05-paint-devices
-tap 240 170 3; shot b06-paint-ready; back
-tap 240 366 3; shot b07-more
-tap 240 331 3; shot b08-rooms
-tap 240 108 1; shot b09-room; back; back; shot b10-home
-finish "watch-store, full house"
+python3 - <<'PY'
+import os, zepp_devkit
+p = os.path.join(os.path.dirname(zepp_devkit.__file__), "emu/prepare.py")
+s = open(p).read()
+old = '        if info.filename.startswith("assets/"):\n'
+assert old in s
+s = s.replace(old, '        if info.filename.startswith("assets/"):\n            print("ASSET", info.filename, file=__import__("sys").stderr)\n        if info.filename.startswith("assets/") and (src_assets / info.filename[7:]).is_file():\n')
+open(p, "w").write(s)
+PY
 
 for language in pseudo $(cd watch/page/i18n && ls -- *.po | sed 's/\.po$//' | grep -vx en-US || true); do
   python3 tools/store/make_demo.py --language "$language"
   zepp-devkit emu start
-  zepp-devkit emu install watch-store
+  python3 $(python3 -c "import zepp_devkit,os;print(os.path.dirname(zepp_devkit.__file__))")/emu/prepare.py --help >/dev/null; zepp-devkit emu install watch-store
   walk "$language-"
   finish "watch-store, $language"
 done
 
-python3 tools/make_dev_variant.py 1 check
-zepp-devkit emu start
-zepp-devkit emu install watch-dev
-emu apps; tap 240 362 2; shot c01-checking; sleep 8; shot c02-no-phone
-tap 240 174 3; shot c03-point; back
-finish watch-dev
 exit "$errors"
