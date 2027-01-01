@@ -246,7 +246,7 @@ Page(
         this.bg = rect({ color: LOOK[STATE.RESTING][0] })
         this.topW = text({ x: 90, y: 36, w: 300, h: 36, size: 26, value: '' })
         this.nameW = text({ x: 40, y: 96, w: 400, h: 144, size: 46, value: '' })
-        this.hintW = text({ x: 50, y: 262, w: 380, h: 84, size: 30, value: this.hint(STATE.RESTING) })
+        this.hintW = text({ x: 50, y: 242, w: 380, h: 128, size: 30, value: this.hint(STATE.RESTING) }) // room for three lines, for longer languages
         this.resultW = text({ x: 60, y: 370, w: 360, h: 84, size: 30, value: '' })
         this.texts = [this.topW, this.nameW, this.hintW, this.resultW]
         this.applyRoom()
