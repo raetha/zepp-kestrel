@@ -19,7 +19,7 @@ The first release of Kestrel. Point your Amazfit watch at a light, a lock or a s
 
 **Home Assistant integration**
 
-- **Works on your home network only,** never through Home Assistant Cloud. Each watch gets its own key, limited to Kestrel, and can only trigger the devices you offer it.
+- **Works on your home network only,** over IPv4 or IPv6, never through Home Assistant Cloud. Each watch gets its own key, limited to Kestrel, and can only trigger the devices you offer it.
 - **What watches can use:** lights, switches, fans, media players, locks, covers, climate, scenes, scripts, buttons and input buttons and booleans. Offer all of them, or choose devices under Configure.
 - **Each watch is a device** with sensors, settings and a paint map. For your automations, its Trigger event entity and the `kestrel_fired` event say what was triggered, how and from which room.
 - **Your setup is kept in Home Assistant:** paints, rooms and settings survive a watch reset, and a new watch can take them over.

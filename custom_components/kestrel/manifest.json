@@ -12,7 +12,8 @@
     "network"
   ],
   "dependencies": [
-    "http"
+    "http",
+    "network"
   ],
   "documentation": "https://github.com/raetha/zepp-kestrel",
   "integration_type": "hub",

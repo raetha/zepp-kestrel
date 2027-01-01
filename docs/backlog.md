@@ -25,8 +25,7 @@ Detailed diagnostics now record what's needed to decide these (`docs/design.md` 
 
 ## Home Assistant side
 
-- **Which addresses count as home.** Home Assistant's own test for a local address (loopback, private and link-local) is what Kestrel uses, so a phone at home that reaches Home Assistant over a public IPv6 address is refused, and so is one on Tailscale (100.64.0.0/10). For IPv6, comparing with the networks Home Assistant itself is on (`network.async_get_adapters`) would let in exactly the home's own prefix. For Tailscale, the range is also what some internet providers use between customers, so it should be a choice in Configure, off by default. Both loosen the rule that keeps a lost watch or phone from working from outside: decide with the owner.
-- **"Matches the watch" on the Phone app version sensor.** On an iPhone the phone part usually runs an older build, so `matches_watch: false` is normal and means nothing to act on. Report whether the phone part is too old for the watch instead, or drop the attribute.
+- **Tailscale as home.** Kestrel accepts Home Assistant's own idea of a local address (loopback, private and link-local), and IPv6 addresses in the networks Home Assistant is on (`home.py`). A phone on Tailscale with a 100.64.0.0/10 address is refused. That range is also what some internet providers use between customers, so it should be a choice in Configure, off by default.
 - **Translations.** The watch app and the integration are English only. The integration's forms, entities and errors already go through Home Assistant's translations; a few texts are built in code (spot counts and "removed" in Configure's lists, the paint map's titles, the pairing notification, and the messages the watch shows from Home Assistant). The watch app has its texts in the pages: Zepp OS has a translation system (`getText`), and each language needs checking on the round screen.
 
 ## More watches
@@ -48,6 +47,5 @@ The emulator sweep (docs/development.md → "Checking other watch models"; resul
 
 ## The phone side on an iPhone
 
-- **Zepp's answer**: follow up on the report to Zepp ([zeppos-samples#91](https://github.com/zepp-health/zeppos-samples/issues/91); `docs/development.md` → "The phone side doesn't update on an iPhone"). If nothing comes of it and the phone side has to change, set up the spare DEV app ID described there.
-- **The Bluetooth route**: a watch → ESP32 → Home Assistant bridge with no phone (same section). Only worth it if the phone side keeps getting in the way.
+- **Zepp's fix** (blocks the first release): follow the report to Zepp ([zeppos-samples#91](https://github.com/zepp-health/zeppos-samples/issues/91)). Zepp knows about the bug. Once a fixed Zepp app is out, check it as `docs/development.md` → "The first release" says. Until then, no workarounds.
 - **Store installs**: at the first release, check that updating from the store replaces the phone side (Phone app version after an update).

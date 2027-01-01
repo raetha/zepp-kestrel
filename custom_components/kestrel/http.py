@@ -4,7 +4,8 @@ Every request a watch makes also updates what Home Assistant shows about it
 (last seen, the address it used; see sensor.py).
 
 Kestrel only works on the home network (or a VPN into it): every endpoint
-refuses requests through Home Assistant Cloud or from a public address. The
+refuses requests through Home Assistant Cloud or from a public address, except
+an IPv6 address in a network Home Assistant itself is on (home.py). The
 point is a device in front of you, so there's no reason to reach it from
 outside, and a stolen watch token is useless from the internet.
 
@@ -31,7 +32,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from ipaddress import ip_address
+from ipaddress import IPv6Address, ip_address
 import json
 import logging
 from http import HTTPStatus
@@ -82,14 +83,16 @@ def _error(message: str, status: HTTPStatus) -> web.Response:
 NOT_HOME = "Kestrel only works on your home network"
 
 
-def _from_home(hass: HomeAssistant, request: web.Request) -> bool:
-    """A request from the local network: not through Home Assistant Cloud, from a private or loopback address."""
+def _from_home(hass: HomeAssistant, request: web.Request, watches: Watches) -> bool:
+    """A request from the local network: not through Home Assistant Cloud, and from a private or loopback
+    address, or from an IPv6 address in a network Home Assistant is on."""
     if is_cloud_connection(hass):
         return False
     try:
-        return is_local(ip_address(request.remote or ""))
+        address = ip_address(request.remote or "")
     except ValueError:
         return False
+    return is_local(address) or (isinstance(address, IPv6Address) and watches.home.has(address))
 
 
 def _room(hass: HomeAssistant, area_id: Any) -> dict[str, str] | None:
@@ -129,7 +132,7 @@ class _WatchView(HomeAssistantView):
         watches = _watches(hass)
         if watches is None:
             return _error("Kestrel is not set up in Home Assistant", HTTPStatus.NOT_FOUND)
-        if not _from_home(hass, request):
+        if not _from_home(hass, request, watches):
             return _error(NOT_HOME, HTTPStatus.FORBIDDEN)
         watch = watches.by_token(request.headers.get(TOKEN_HEADER))
         if watch is None:
@@ -149,7 +152,7 @@ class InfoView(HomeAssistantView):
         watches = _watches(hass)
         if watches is None:
             return _error("Kestrel is not set up in Home Assistant", HTTPStatus.NOT_FOUND)
-        if not _from_home(hass, request):
+        if not _from_home(hass, request, watches):
             return _error(NOT_HOME, HTTPStatus.FORBIDDEN)
         return web.json_response({"name": NAME, "version": watches.version, "ha_name": hass.config.location_name})
 
@@ -164,7 +167,7 @@ class PairView(HomeAssistantView):
         watches = _watches(hass)
         if watches is None:
             return _error("Kestrel is not set up in Home Assistant", HTTPStatus.NOT_FOUND)
-        if not _from_home(hass, request):
+        if not _from_home(hass, request, watches):
             return _error(NOT_HOME, HTTPStatus.FORBIDDEN)
         if not watches.allow_start(request.remote or "?"):
             return _error("Too many pairing requests: wait a few minutes", HTTPStatus.TOO_MANY_REQUESTS)
@@ -193,7 +196,7 @@ class PairConfirmView(HomeAssistantView):
         watches = _watches(hass)
         if watches is None:
             return _error("Kestrel is not set up in Home Assistant", HTTPStatus.NOT_FOUND)
-        if not _from_home(hass, request):
+        if not _from_home(hass, request, watches):
             return _error(NOT_HOME, HTTPStatus.FORBIDDEN)
         body = await _json_object(request)
         if body is None:
