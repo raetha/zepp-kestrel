@@ -47,6 +47,7 @@ import { GestureDetector, candidateAt, gestureThresholds } from '../lib/gesture.
 import { correctionSpot, addCorrection } from '../lib/paint.js'
 import { spotsForRoom, OTHER_ROOM_PRIOR } from '../lib/rooms.js'
 import { dimStep, volumeStep } from '../lib/dim.js'
+import { isTap } from '../lib/touch.js'
 import { angleDiff } from '../lib/circular.js'
 import { learnSpot, clearMatch, adaptFingerprint, LEARN } from '../lib/learn.js'
 import { METHOD, nextSeq } from '../lib/protocol.js'
@@ -226,12 +227,18 @@ Page(
         this.texts = [this.topW, this.nameW, this.hintW, this.resultW]
         this.applyRoom()
         for (const w of [this.bg, ...this.texts]) {
-          w.addEventListener(uiEvent.CLICK_DOWN, () => this.holdStart())
-          w.addEventListener(uiEvent.CLICK_UP, () => this.holdEnd() || this.trigger('tap'))
+          w.addEventListener(uiEvent.CLICK_DOWN, (at) => {
+            this.touchedAt = at
+            this.holdStart()
+          })
+          w.addEventListener(uiEvent.CLICK_UP, (at) => {
+            if (!this.holdEnd() && isTap(this.touchedAt, at)) this.trigger('tap') // not a swipe back
+          })
         }
         this.unkeys = listenKeys(() => !this.justDimmed && this.trigger('button'), {
           onSelectPress: () => this.holdStart(),
           onSelectRelease: () => this.holdEnd(),
+          home: true, // the upper button of a two-button watch: swipe right to leave Point
         })
         this.detailed = settings().diagnostics.detailed
         this.openedAt = Date.now()

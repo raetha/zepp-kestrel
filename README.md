@@ -37,7 +37,7 @@ On an iPhone, the Zepp app keeps the phone part of the first Kestrel it installe
 
 **3. Pair.** With your phone on the home Wi-Fi, open Kestrel on the watch → Pair with HA. Pick your Home Assistant, then type the 6-digit code from the notification Home Assistant shows. The watch then fetches your devices. The same watch paired again (after a reinstall or reset) gets its own record back, with everything on it: the watch sends its unique id, of which Home Assistant keeps only a hash (Zepp OS 4.2 and later). Otherwise, pairing a new watch offers the setups Home Assistant already has: another paired watch's, or one removed in the last 30 days. Pick one and the watch takes over its paints, rooms and settings (taking over a paired watch keeps its Home Assistant device and entities); or start fresh. (If the Zepp app asks for Local Network access, allow it: that's how the phone finds `homeassistant.local`.)
 
-**4. Paint and point.** Paint a device: pick it, stand where you'd use it, press Start, and sweep your arm slowly across it for 15 s, palm down. Then Point: hold your arm out at it, palm down. The screen turns amber while you aim, then bright green (with one buzz) when the watch has locked onto a device; press the select button, tap the screen, or do your gesture to toggle it. A second buzz and a green flash say it's done; red means it failed. Locks ask for a confirming tap. If the watch picked the wrong device, tap **Not it?** within 5 s: it undoes the first (lights, switches, fans and the like), toggles the right one, and remembers where you aimed. Dropping your wrist and raising it again brings Point back.
+**4. Paint and point.** Paint a device: pick it, stand where you'd use it, press Start, and sweep your arm slowly across it for 15 s, palm down. Then Point: hold your arm out at it, palm down. The screen turns amber while you aim, then bright green (with one buzz) when the watch has locked onto a device; press the select button (the upper one on a watch with two buttons), tap the screen, or do your gesture to toggle it. A second buzz and a green flash say it's done; red means it failed. Locks ask for a confirming tap. If the watch picked the wrong device, tap **Not it?** within 5 s: it undoes the first (lights, switches, fans and the like), toggles the right one, and remembers where you aimed. Dropping your wrist and raising it again brings Point back. To leave Point, press the back button or swipe right; on a watch with two buttons it's the swipe, since the upper button triggers there.
 
 To test without your own devices nearby (at work, say), create a helper in Home Assistant (Settings → Devices & services → Helpers → Toggle), Sync, and paint something in the room, like a door frame, as that helper.
 
@@ -138,21 +138,21 @@ Each model below was run on Zepp's own emulator image of its firmware (`tools/co
 <!-- models:start -->
 | Watch | Screen | API | Kestrel | Compass | Gyroscope | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Balance 3 | round 480 | 4.4 | Works (tested on the watch) | yes | yes | Development watch. |
-| Balance 2 | round 480 | 4.2 | Runs in the emulator | yes | yes |  |
-| Balance | round 480 | 4.0 | Runs in the emulator | yes | yes |  |
-| Active Max | round 480 | 4.2 | Runs in the emulator | yes | yes |  |
-| T-Rex Ultra 2 | round 480 | 4.3 | Runs in the emulator | yes | not confirmed |  |
-| T-Rex 3 | round 480 | 4.0 | Runs in the emulator | yes | not confirmed |  |
-| T-Rex 3 Pro (44 mm) | round 466 | 4.2 | Runs in the emulator | yes | yes |  |
-| Active 3 Premium | round 466 | 4.3 | Runs in the emulator | yes | yes |  |
+| Balance 3 | round 480 | 5.0 | Works (tested on the watch) | yes | yes | Development watch. |
+| Balance 2 | round 480 | 5.0 | Runs in the emulator | yes | yes |  |
+| Balance | round 480 | 3.7 | Runs in the emulator | yes | yes |  |
+| Active Max | round 480 | 5.0 | Runs in the emulator | yes | yes |  |
+| T-Rex Ultra 2 | round 480 | 5.0 | Runs in the emulator | yes | not confirmed |  |
+| T-Rex 3 | round 480 | 5.0 | Runs in the emulator | yes | not confirmed |  |
+| T-Rex 3 Pro (44 mm) | round 466 | 5.0 | Runs in the emulator | yes | yes |  |
+| Active 3 Premium | round 466 | 5.0 | Runs in the emulator | yes | yes |  |
 | Active 2 (round) | round 466 | 4.2 | Runs in the emulator | not confirmed | not confirmed |  |
 | Active 2 (square) | square 390×450 | 4.2 | Runs in the emulator | yes | yes |  |
 | Bip 6 | square 390×450 | 4.2 | Runs in the emulator | not confirmed | not confirmed |  |
-| Bip Max | square 432×514 | 4.4 | Runs in the emulator | not confirmed | not confirmed |  |
-| Balance Ultra | round 480 | 4.4 | Should work (not checked) | not confirmed | not confirmed | No emulator image; uses the same package as the Balance 3. |
-| T-Rex 3 Pro (48 mm) | round 480 | 4.3 | Should work (not checked) | yes | yes | Its emulator image is a test build that couldn't open apps; same package as the T-Rex 3. |
-| Cheetah 2 Pro | round 466 | 4.3 | Should work (not checked) | yes | yes | No emulator image; same package as the Active 2. |
+| Bip Max | square 432×514 | 5.0 | Runs in the emulator | not confirmed | not confirmed |  |
+| Balance Ultra | round 480 | 5.0 | Should work (not checked) | not confirmed | not confirmed | No emulator image; uses the same package as the Balance 3. |
+| T-Rex 3 Pro (48 mm) | round 480 | 5.0 | Should work (not checked) | yes | yes | Its emulator image is a test build that couldn't open apps; same package as the T-Rex 3. |
+| Cheetah 2 Pro | round 466 | 5.0 | Should work (not checked) | yes | yes | No emulator image; same package as the Active 2. |
 | Falcon | round 416 | 3.6 | Not supported | – | – | Crashes on its Zepp OS 3.x firmware as soon as a screen runs the app's background work (asynchronous functions); may work if the watch has a newer Zepp OS. |
 | Cheetah (round) | round 454 | 3.6 | Not supported | – | – | Crashes on its Zepp OS 3.x firmware as soon as a screen runs the app's background work (asynchronous functions); may work if the watch has a newer Zepp OS. |
 | T-Rex Ultra | round 454 | 3.6 | Not supported | – | – | Crashes on its Zepp OS 3.x firmware as soon as a screen runs the app's background work (asynchronous functions); may work if the watch has a newer Zepp OS. |
@@ -160,9 +160,9 @@ Each model below was run on Zepp's own emulator image of its firmware (`tools/co
 | Cheetah (square) | square 390×450 | 3.6 | Not supported | – | – | Crashes on its Zepp OS 3.x firmware as soon as a screen runs the app's background work (asynchronous functions); may work if the watch has a newer Zepp OS. |
 | Active | square 390×450 | 3.6 | Not supported | – | – | Crashes on its Zepp OS 3.x firmware as soon as a screen runs the app's background work (asynchronous functions); may work if the watch has a newer Zepp OS. |
 | Active Edge | round 360 | 3.5 | Not supported | – | – | API level 3.5, below the 3.6 Kestrel needs; Zeus still builds a package for its screen. |
-| Cheetah 2 Ultra | round 480 | 4.3 | Not supported | yes | not confirmed | Zeus builds no package for it. |
-| GTR 4 | 466×466 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
-| GTS 4 | 390×450 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
+| Cheetah 2 Ultra | round 480 | 5.0 | Not supported | yes | not confirmed | Zeus builds no package for it. |
+| GTR 4 | 466×466 | 3.6 | Not supported | – | – | Zeus builds no package for it. |
+| GTS 4 | 390×450 | 3.6 | Not supported | – | – | Zeus builds no package for it. |
 | GTS 4 Mini | 336×384 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
 | GTR 3 Pro | 480×480 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
 | GTR 3 | 454×454 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
@@ -173,7 +173,7 @@ Each model below was run on Zepp's own emulator image of its firmware (`tools/co
 | Bip 5 Unity | 320×380 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
 | Band 7 | 194×368 | < 3.6 | Not supported | – | – | Zeus builds no package for it (API level below 3.6). |
 
-Checked 2026-10-24. Compass and gyroscope are from the watches' specifications ("not confirmed": not found in them).
+Checked 2026-10-24. API is the newest level on Zepp's device list of 2026-12-31; the emulator images can be older. Compass and gyroscope are from the watches' specifications ("not confirmed": not found in them).
 <!-- models:end -->
 
 The watch can trigger lights, switches, fans, media players, locks, covers, climate entities, scenes, scripts, buttons, input buttons and input booleans.

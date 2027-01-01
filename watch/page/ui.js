@@ -10,7 +10,7 @@
 import { createWidget, deleteWidget, widget, align, prop, text_style } from '@zos/ui'
 import { px } from '@zos/utils'
 import { getDeviceInfo } from '@zos/device'
-import { onKey, offKey, onGesture, offGesture, KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK, KEY_EVENT_PRESS, KEY_EVENT_RELEASE } from '@zos/interaction'
+import { onKey, offKey, onGesture, offGesture, KEY_SELECT, KEY_HOME, KEY_BACK, KEY_EVENT_CLICK, KEY_EVENT_PRESS, KEY_EVENT_RELEASE } from '@zos/interaction'
 import { back } from '@zos/router'
 import { note, noteOnce, noteBuilds, appVersion, safe } from './trail.js'
 import { BUILD, RELAY_NEEDED, relayOf } from '../lib/version.js'
@@ -231,14 +231,18 @@ export function askPhone(page, method, params, timeout = 6000) {
  * Physical buttons for a page: SELECT runs onSelect (when given), BACK goes
  * back a page. opts.onSelectPress / opts.onSelectRelease see the select
  * button go down and up (for hold-to-dim); a click still follows a short
- * press. Every button event and swipe is noted in the trail (page/trail.js).
+ * press. opts.home: HOME counts as the select button too. Watches with two
+ * buttons have no select button: the upper one sends HOME, which otherwise
+ * leaves the app, so ask for it only where the button is the point of the
+ * page. Every button event and swipe is noted in the trail (page/trail.js).
  * Call the returned function in onDestroy.
  */
 export function listenKeys(onSelect, opts = {}) {
   onKey({
     callback: safe('keys', (key, event) => {
       if (event === KEY_EVENT_CLICK) note('key', key) // clicks only: press and release would triple the writes
-      if (key === KEY_SELECT && (onSelect || opts.onSelectPress)) {
+      const select = key === KEY_SELECT || (opts.home && key === KEY_HOME)
+      if (select && (onSelect || opts.onSelectPress)) {
         if (event === KEY_EVENT_PRESS && opts.onSelectPress) opts.onSelectPress()
         if (event === KEY_EVENT_RELEASE && opts.onSelectRelease) opts.onSelectRelease()
         if (event === KEY_EVENT_CLICK && onSelect) onSelect()
