@@ -1,0 +1,49 @@
+# Keeps a watch test build to install, whatever happens on dev: Zepp's preview codes stop working
+# 7 days after the upload. Every 3 days this runs build.yml on dev by hand, as it were, which
+# uploads the watch app again, changed or not (docs/development.md on dev -> "Test builds"). Runs
+# start hours late at times, so 3 days leaves room for one to fail. A failed renewal fails this
+# run too, so GitHub emails the owner.
+#
+# GitHub runs schedules from the default branch only, so main and dev hold the same copy.
+name: Renew the watch test build
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 */3 * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      actions: write
+    steps:
+      # GitHub pauses a public repository's schedules after 60 days without activity; enabling
+      # the workflow again starts those days over
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/renew.yml/enable"
+
+      - name: Run Build and publish on dev, and wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          id=$(gh api -X POST "repos/$GH_REPO/actions/workflows/build.yml/dispatches" -f ref=dev -F return_run_details=true --jq .workflow_run_id)
+          echo "https://github.com/$GH_REPO/actions/runs/$id"
+          state=
+          until [ "$state" = completed ]; do
+            sleep 30
+            state=$(gh api "repos/$GH_REPO/actions/runs/$id" --jq .status || true)  # one failed look isn't a failed run
+          done
+          [ "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq .conclusion)" = success ]

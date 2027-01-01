@@ -8,7 +8,8 @@ The two parts are published apart, each only when something people install of it
 
 - the watch app, as a Zepp preview on the test-build page (`watch`, `watch_changed`,
   `watch_version`). Zepp's codes stop working after 7 days, so every run but a push to dev
-  uploads it again, changed or not: the schedule and a manual run always leave a fresh code.
+  uploads it again, changed or not: a manual run, which renew.yml starts every 3 days, always
+  leaves a fresh code.
 - the integration, as a pre-release (`ha`, `ha_version`). It never expires, so a refresh
   doesn't offer Home Assistant's users an update that changes nothing.
 

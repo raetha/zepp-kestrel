@@ -1,9 +1,12 @@
 # Runs the watch app on Zepp's emulator (the real Zepp OS firmware) and prints its screens
 # and the firmware's errors in the job log (docs/development.md -> "The emulator on GitHub").
-# By hand only: it's for reviews, and for sessions that can't reach Zepp's servers.
+# For reviews, and for sessions that can't reach Zepp's servers: push the commit to check to
+# try/emulator. By hand it needs this file on main, which has it from the first release on.
 name: Emulator check
 
 on:
+  push:
+    branches: [try/emulator]
   workflow_dispatch:
     inputs:
       model:

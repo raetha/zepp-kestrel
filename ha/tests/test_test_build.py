@@ -71,25 +71,24 @@ def test_a_push_publishes_only_the_part_that_changed(repo: Repo) -> None:
     assert repo.plan("push") == {"watch": "0.1.0-dev.168", "ha": "0.1.0-dev.168"}
 
 
-@pytest.mark.parametrize("event", ["schedule", "workflow_dispatch"])
 @pytest.mark.parametrize("ref", [DEV, MAIN])
-def test_a_refresh_renews_the_watch_app_only(repo: Repo, event: str, ref: str) -> None:
-    """Zepp's codes expire: the schedule must replace them, whichever branch is the default. The
+def test_a_refresh_renews_the_watch_app_only(repo: Repo, ref: str) -> None:
+    """Zepp's codes expire: a manual run, which renew.yml starts on a schedule, must replace them. The
     integration's builds don't, so its users aren't offered the same thing again."""
     if ref == MAIN:
         repo.git("checkout", "-q", "--orphan", "main")
         repo.git("commit", "-qm", "an older main")
-    assert repo.plan(event, ref) == {"watch": "0.1.0-dev.167", "ha": None}
+    assert repo.plan("workflow_dispatch", ref) == {"watch": "0.1.0-dev.167", "ha": None}
 
 
 def test_one_count_for_both_parts(repo: Repo) -> None:
     sha = repo.commit("watch/page/home.js", "code")
     page = {"version": "0.1.0-dev.168", "sha": sha}
-    assert repo.plan("schedule", DEV, page) == {"watch": "0.1.0-dev.168", "ha": None}
+    assert repo.plan("workflow_dispatch", DEV, page) == {"watch": "0.1.0-dev.168", "ha": None}
     repo.commit("custom_components/kestrel/http.py", "code")
     assert repo.plan("push", DEV, page) == {"watch": None, "ha": "0.1.0-dev.169"}
     repo.git("tag", "0.1.0-dev.169")
-    assert repo.plan("schedule", DEV, page) == {"watch": "0.1.0-dev.168", "ha": None}
+    assert repo.plan("workflow_dispatch", DEV, page) == {"watch": "0.1.0-dev.168", "ha": None}
     repo.commit("watch/page/home.js", "more code")
     assert repo.plan("push", DEV, page) == {"watch": "0.1.0-dev.170", "ha": None}
 
@@ -97,7 +96,7 @@ def test_one_count_for_both_parts(repo: Repo) -> None:
 def test_a_refresh_picks_up_a_change_whose_push_failed(repo: Repo) -> None:
     repo.commit("watch/page/home.js", "code")
     repo.commit("custom_components/kestrel/http.py", "code")
-    assert repo.plan("schedule") == {"watch": "0.1.0-dev.168", "ha": "0.1.0-dev.168"}
+    assert repo.plan("workflow_dispatch") == {"watch": "0.1.0-dev.168", "ha": "0.1.0-dev.168"}
 
 
 def test_after_a_release(repo: Repo) -> None:
@@ -107,7 +106,7 @@ def test_after_a_release(repo: Repo) -> None:
     repo.git("tag", "-d", "0.1.0-dev.167")
     repo.git("tag", "0.1.0")
     assert repo.plan("push", MAIN, page) == {"watch": "0.1.0-dev.167", "ha": None}
-    assert repo.plan("schedule", MAIN, page) == {"watch": "0.1.0-dev.167", "ha": None}
+    assert repo.plan("workflow_dispatch", MAIN, page) == {"watch": "0.1.0-dev.167", "ha": None}
     repo.commit("custom_components/kestrel/http.py", "code")  # dev still says 0.1.0: the next patch, above the release
     assert repo.plan("push", DEV, page) == {"watch": None, "ha": "0.1.1-dev.1"}
 
