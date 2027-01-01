@@ -20,6 +20,14 @@ The steps are the `repo-review` skill's; this list adds what's particular to Kes
 10. **Leftovers and docs:** finished experiments, compatibility with builds nobody runs any more (none before the first release), unused code (CodeQL's "unused" findings), stale comments and docs (`CLAUDE.md`, `docs/`, README, `PRIVACY.md`, the store listing).
 11. **Record it:** a dated section below naming every step with its outcome, and changelog lines for anything users notice.
 
+## 2027-01-01: ZML 0.0.50
+
+Not a review: the update the one below held, taken before the first release at the owner's wish, with Zeus CLI 1.10.3 (which it needs) and zepp-devkit 0.3.0.
+
+- **What it changes for Kestrel**, read in its code, since it has no release notes. The messages between watch and phone have the same form. New: losing Bluetooth fails waiting requests at once (before, they hung until Kestrel's own timeout); the watch notices that the phone part restarted; a closed page's requests end with it; messages in parts are checked; a settings change that starts the phone part is no longer lost.
+- **What it doesn't:** the iPhone Zepp app still keeps the first phone part it installed. That's decided before ZML runs, so a phone gets the new ZML only when the Zepp app is reinstalled.
+- **Checked:** the new watch half against the phone halves of 0.0.43 and 0.0.50 (`watch/test/zml.test.mjs`: answers, the largest messages, a phone that doesn't answer, restarts, lost Bluetooth); every screen on the emulator's Balance 2, and the sweep on the other models. Packages are about 29% bigger (near 250 kB per screen), most of it ZML.
+
 ## 2026-12-31: full review
 
 Everything in the repository on `dev` at 1a6d595, against the whole `repo-review` checklist. Released: nothing yet (`DRAFT` stays).
