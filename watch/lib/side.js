@@ -4,8 +4,8 @@
 // requests the watch builds (METHOD.RELAY, lib/ha-api.js) to Kestrel's endpoints. The
 // iPhone Zepp app keeps the first phone side it installed (docs/development.md), so
 // new features belong on the watch and in Home Assistant, not here. A change here
-// that the watch relies on raises RELAY in lib/version.js, and testing it on an
-// iPhone needs the Zepp app reinstalled (docs/development.md).
+// that the watch relies on raises RELAY in lib/version.js, and doesn't reach an
+// iPhone that already has Kestrel until Zepp fixes that.
 //
 // The service object expects what BaseSideService gives it: this.settings (settings
 // storage, shared with the settings page) and this.fetch (ZML's network request).

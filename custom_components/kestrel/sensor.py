@@ -44,10 +44,8 @@ def _fired_attrs(w: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _versions(w: dict[str, Any]) -> dict[str, Any]:
-    """The watch app's build, and whether the phone part runs the same one (it often runs an older one)."""
-    status = _status(w)
-    watch, phone = status.get("app_version"), status.get("phone_version")
-    return {"watch_version": watch, "matches_watch": None if not (watch and phone) else watch == phone}
+    """The watch app's build, next to the phone part's (often an older one on an iPhone)."""
+    return {"watch_version": _status(w).get("app_version")}
 
 
 SENSORS: tuple[WatchSensorDescription, ...] = (

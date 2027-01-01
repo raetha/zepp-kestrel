@@ -57,8 +57,8 @@ Installs Kestrel DEV with its Settings page (Developer Mode → Kestrel DEV → 
 a new code comes every few days, before that.</p>
 <img class="qr" src="watch/preview-qr.png" alt="QR code for the Kestrel test build">
 <p class="note">The iPhone Zepp app keeps running the phone part of the first build it installed, through later
-installs (even after deleting the app): check Home Assistant's "Phone app version", and reinstall the Zepp app
-if the phone part matters for a test.</p>
+installs (even after deleting Kestrel). Zepp knows about this bug. Home Assistant's "Phone app version" shows
+which build it runs.</p>
 <details><summary>Has the code above stopped working?</summary>
 <p class="note">Use this one instead. It doesn't expire and installs the same watch app, but without the Settings page
 in the Zepp app: use Home Assistant or the watch for settings.</p>

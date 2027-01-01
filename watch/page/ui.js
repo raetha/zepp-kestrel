@@ -142,10 +142,10 @@ export function setTextColor(w, color) {
 }
 
 // The phone runs the side service from the Zepp app's own copy of Kestrel, and the
-// iPhone Zepp app keeps the first copy it installed through later installs (only
-// reinstalling the Zepp app replaces it: docs/development.md). A copy too old to know
-// a request answers "unknown method": say what to do instead of treating it as "not paired".
-export const PHONE_MISMATCH = 'The Zepp app is running an older Kestrel phone part. Reinstall the Zepp app, then install Kestrel again.'
+// iPhone Zepp app keeps the first copy it installed through later installs (a Zepp bug:
+// docs/development.md). A copy too old to know a request answers "unknown method": say
+// that instead of treating it as "not paired".
+export const PHONE_MISMATCH = 'The Zepp app is running an older Kestrel phone part, too old for this version of the watch app.'
 export function phoneMismatch(r) {
   return !!(r && r.error && (/unknown method/.test(String(r.error)) || r.error === PHONE_MISMATCH))
 }
