@@ -5,6 +5,7 @@ import { BasePage } from '@zeppos/zml/base-page'
 import { tracked, previousRuns, forgetPreviousRuns, noteLaunch, appVersion, builds } from './trail.js'
 import { push } from '@zos/router'
 import { text, setText, setLabel, button, clear, ask, phoneMismatch, phoneTooOld, PHONE_MISMATCH, COLOR, SIZE } from './ui.js'
+import { t, message } from './texts.js'
 import { METHOD } from '../lib/protocol.js'
 import { fit } from '../lib/label.js'
 import { targets, paintedDevices, settings } from './store.js'
@@ -35,7 +36,7 @@ Page(
         text({ y: 30, h: 46, size: SIZE.title, value: 'Kestrel' })
         // the build, so it's clear which test build is running
         text({ x: 90, y: 414, w: 300, h: 36, size: 26, color: COLOR.quiet, value: appVersion() })
-        this.statusW = text({ x: 50, y: 78, w: 380, h: 64, size: SIZE.small, color: COLOR.quiet, value: 'Checking…' })
+        this.statusW = text({ x: 50, y: 78, w: 380, h: 64, size: SIZE.small, color: COLOR.quiet, value: t('Checking…') })
         ask(this, METHOD.STATUS, undefined, 5000)
           .then((st) => {
             if (!this.alive) return
@@ -57,32 +58,32 @@ Page(
 
         if (phoneMismatch(st)) {
           // not "not paired": pairing again wouldn't help (ui.js)
-          setText(this.statusW, 'Phone runs another build')
-          add(text({ x: 50, y: 150, w: 380, h: 240, size: SIZE.small, value: PHONE_MISMATCH }))
+          setText(this.statusW, t('Phone runs another build'))
+          add(text({ x: 50, y: 150, w: 380, h: 240, size: SIZE.small, value: t(PHONE_MISMATCH) }))
           return
         }
         // both halves talk; a different phone-side build is normal on an iPhone (only noted),
         // but one too old for this watch build is said here and noted in the trail as an error
         const old = phoneTooOld(st)
         if (st.offline) {
-          setText(this.statusW, 'Phone not reachable')
+          setText(this.statusW, t('Phone not reachable'))
         } else if (!st.paired) {
-          setText(this.statusW, 'Not connected to Home Assistant')
+          setText(this.statusW, t('Not connected to Home Assistant'))
         } else {
           const painted = paintedDevices().length
-          setText(this.statusW, old ? `${fit(st.haName, 14)} · phone part too old` : `${fit(st.haName, 20)} · ${painted} painted`)
+          setText(this.statusW, old ? t('{home} · phone part too old', { home: fit(st.haName, 14) }) : t('{home} · {n} painted', { home: fit(st.haName, 20), n: painted }))
         }
 
         if (!st.paired && !st.offline) {
-          btn(0, 'Pair with HA', go('page/pair'), true)
-          btn(1, 'Probes', go('page/probes'))
+          btn(0, t('Pair with HA'), go('page/pair'), true)
+          btn(1, t('Probes'), go('page/probes'))
           return
         }
-        btn(0, 'Point', go('page/point'), true)
-        btn(1, 'Paint a device', go('page/paint'))
-        this.syncW = button({ x: 110, w: 260, y: 146 + 2 * 64, h: 56, label: `Sync (${targets().length})`, onClick: () => this.sync() })
+        btn(0, t('Point'), go('page/point'), true)
+        btn(1, t('Paint a device'), go('page/paint'))
+        this.syncW = button({ x: 110, w: 260, y: 146 + 2 * 64, h: 56, label: t('Sync ({n})', { n: targets().length }), onClick: () => this.sync() })
         add(this.syncW)
-        btn(3, 'More', go('page/more'))
+        btn(3, t('More'), go('page/more'))
       },
 
       // What happened in earlier runs (screens, buttons, errors) goes to Home
@@ -107,27 +108,27 @@ Page(
       sync(quiet = false) {
         if (this.syncing) {
           if (quiet) return
-          setText(this.statusW, 'Already syncing…')
-          setTimeout(() => this.alive && this.syncing && setText(this.statusW, 'Syncing…'), 1500)
+          setText(this.statusW, t('Already syncing…'))
+          setTimeout(() => this.alive && this.syncing && setText(this.statusW, t('Syncing…')), 1500)
           return
         }
         this.syncing = true
-        setText(this.statusW, 'Syncing…')
-        sync((m, p, t) => ask(this, m, p, t), null, { full: !quiet })
+        setText(this.statusW, t('Syncing…'))
+        sync((m, p, ms) => ask(this, m, p, ms), null, { full: !quiet })
           .catch(() => ({ ok: false, error: 'Phone not reachable' }))
           .then((r) => {
             this.syncing = false
             if (!this.alive) return
             if (!r.ok) {
-              setText(this.statusW, `Sync failed: ${r.error || 'no reply'}`)
+              setText(this.statusW, t('Sync failed: {error}', { error: r.error ? message(r.error) : t('no reply') }))
               return
             }
-            const parts = [r.total ? `${r.targets} of ${r.total} devices` : `${r.targets || 0} devices`]
-            if (r.areas !== undefined) parts.push(`${r.areas} areas`)
-            if (r.paints !== undefined) parts.push(`${r.paints} painted`)
-            if (r.rooms) parts.push(`${r.rooms} rooms`)
+            const parts = [r.total ? t('{n} of {total} devices', { n: r.targets, total: r.total }) : t('{n} devices', { n: r.targets || 0 })]
+            if (r.areas !== undefined) parts.push(t('{n} areas', { n: r.areas }))
+            if (r.paints !== undefined) parts.push(t('{n} painted', { n: r.paints }))
+            if (r.rooms) parts.push(t('{n} rooms', { n: r.rooms }))
             setText(this.statusW, parts.join(' · '))
-            if (this.syncW) setLabel(this.syncW, `Sync (${targets().length})`)
+            if (this.syncW) setLabel(this.syncW, t('Sync ({n})', { n: targets().length }))
           })
       },
     }),

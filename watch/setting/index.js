@@ -8,8 +8,14 @@
 // The Zepp app renders this like a small web page: View/Text/Toggle/Select/Button
 // take CSS-like `style` objects. Its Select shows no value in the field, and hands
 // the choice back as text, JSON text or { value }: see choice() and picked().
+//
+// Its texts are in setting/i18n/<language>.po, in the phone's language (lib/texts.js).
 
+import { gettext } from 'i18n'
 import { BUILD, RELAY } from '../lib/version.js'
+import { translator, translateMessage } from '../lib/texts.js'
+
+const t = translator((id) => gettext(id))
 
 const SETTINGS_KEY = 'kestrel.settings'
 const EDIT_KEY = 'kestrel.settingsEdit'
@@ -18,13 +24,13 @@ const SIDE_BUILD_KEY = 'kestrel.sideBuild' // written by the side service when i
 const SIDE_RELAY_KEY = 'kestrel.sideRelay' // its relay protocol (lib/version.js); unset before Dec 2026 = 1
 
 const GESTURES = [
-  { name: 'Wrist flick', value: 'flick' },
-  { name: 'Finger snap', value: 'snap' },
-  { name: 'Finger tap', value: 'tap' },
+  { name: t('Wrist flick'), value: 'flick' },
+  { name: t('Finger snap'), value: 'snap' },
+  { name: t('Finger tap'), value: 'tap' },
 ]
 const ROOM_SOURCES = [
-  { name: 'Watch (Bluetooth)', value: 'watch' },
-  { name: 'Home Assistant sensor', value: 'sensor' },
+  { name: t('Watch (Bluetooth)'), value: 'watch' },
+  { name: t('Home Assistant sensor'), value: 'sensor' },
 ]
 // Option values are strings: the Zepp app's Select matches and returns strings
 const numbers = (list, unit) => list.map((v) => ({ name: `${v}${unit}`, value: String(v) }))
@@ -134,7 +140,7 @@ function picked(x) {
 function choice({ label, options, value, unit = '', numeric = false, onChange }) {
   const v = value === undefined || value === null ? '' : String(value)
   const hit = options.find((o) => o.value === v)
-  const shown = hit ? hit.name : v ? `${v}${unit}` : 'not set'
+  const shown = hit ? hit.name : v ? `${v}${unit}` : t('not set')
   return Select({
     label: `${label}: ${shown}`,
     labelStyle: S.label,
@@ -163,13 +169,13 @@ const toggle = (label, value, onChange) => Toggle({ label, labelStyle: S.label, 
 function builds(s) {
   const side = s.getItem(SIDE_BUILD_KEY)
   const relay = Number(s.getItem(SIDE_RELAY_KEY)) || 1
-  return card('Version', [
-    text(S.body, `Kestrel ${BUILD} (this settings page), relay protocol ${RELAY}`),
+  return card(t('Version'), [
+    text(S.body, t('Kestrel {build} (this settings page), relay protocol {relay}', { build: BUILD, relay: RELAY })),
     text(
       S.status(!!side),
       side
-        ? `The phone part running now is ${side}, relay protocol ${relay}. The Zepp app keeps the first phone part it installed, so this can be older than the watch app: that's expected, and the watch says so if it ever needs a newer one.`
-        : `The phone part hasn't reported its build yet: open Kestrel on the watch.`,
+        ? t("The phone part running now is {build}, relay protocol {relay}. The Zepp app keeps the first phone part it installed, so this can be older than the watch app: that's expected, and the watch says so if it ever needs a newer one.", { build: side, relay })
+        : t("The phone part hasn't reported its build yet: open Kestrel on the watch."),
     ),
   ])
 }
@@ -178,8 +184,8 @@ function watchSettings(s) {
   const cur = readJson(s, SETTINGS_KEY, null)
   if (!cur) {
     return [
-      card('Watch settings', [
-        text(S.body, 'Pair the watch with the Kestrel integration in Home Assistant, then open Kestrel on the watch once: its settings show up here.'),
+      card(t('Watch settings'), [
+        text(S.body, t('Pair the watch with the Kestrel integration in Home Assistant, then open Kestrel on the watch once: its settings show up here.')),
       ]),
     ]
   }
@@ -190,40 +196,43 @@ function watchSettings(s) {
   const result = s.getItem(EDIT_RESULT_KEY)
   return [
     card(
-      'Triggering',
+      t('Triggering'),
       [
-        toggle('Gesture trigger', g.enabled, (x) => change(s, 'gesture', 'enabled', x)),
-        choice({ label: 'Gesture', options: GESTURES, value: g.kind, onChange: (x) => change(s, 'gesture', 'kind', x) }),
-        toggle('Instant toggle', d.enabled, (x) => change(s, 'dwell', 'enabled', x)),
-        choice({ label: 'Hold for', options: DWELL_SECONDS, value: d.seconds, unit: ' s', numeric: true, onChange: (x) => change(s, 'dwell', 'seconds', x) }),
+        toggle(t('Gesture trigger'), g.enabled, (x) => change(s, 'gesture', 'enabled', x)),
+        choice({ label: t('Gesture'), options: GESTURES, value: g.kind, onChange: (x) => change(s, 'gesture', 'kind', x) }),
+        toggle(t('Instant toggle'), d.enabled, (x) => change(s, 'dwell', 'enabled', x)),
+        choice({ label: t('Hold for'), options: DWELL_SECONDS, value: d.seconds, unit: ' s', numeric: true, onChange: (x) => change(s, 'dwell', 'seconds', x) }),
       ],
-      'Instant toggle triggers a device just by holding the aim on it.',
+      t('Instant toggle triggers a device just by holding the aim on it.'),
     ),
-    card('Watch', [
-      toggle('Open on Point (for the shortcut key)', cur.start && cur.start.point, (x) => change(s, 'start', 'point', x)),
+    card(t('Watch'), [
+      toggle(t('Open on Point (for the shortcut key)'), cur.start && cur.start.point, (x) => change(s, 'start', 'point', x)),
       choice({
-        label: 'Screen stays on',
+        label: t('Screen stays on'),
         options: SCREEN_SECONDS,
         value: (cur.screen && cur.screen.seconds) || 30,
         unit: ' s',
         numeric: true,
         onChange: (x) => change(s, 'screen', 'seconds', x),
       }),
-      toggle('Learn from use', !cur.learn || cur.learn.enabled !== false, (x) => change(s, 'learn', 'enabled', x)),
-      choice({ label: 'Current room from', options: ROOM_SOURCES, value: r.source, onChange: (x) => change(s, 'room', 'source', x) }),
+      toggle(t('Learn from use'), !cur.learn || cur.learn.enabled !== false, (x) => change(s, 'learn', 'enabled', x)),
+      choice({ label: t('Current room from'), options: ROOM_SOURCES, value: r.source, onChange: (x) => change(s, 'room', 'source', x) }),
     ]),
     card(
-      'Media volume',
+      t('Media volume'),
       [
-        choice({ label: 'Limit', options: VOLUME_MAX, value: v.max, unit: '%', numeric: true, onChange: (x) => change(s, 'volume', 'max', x) }),
-        choice({ label: 'Change per twist', options: VOLUME_STEP, value: v.step, unit: '%', numeric: true, onChange: (x) => change(s, 'volume', 'step', x) }),
+        choice({ label: t('Limit'), options: VOLUME_MAX, value: v.max, unit: '%', numeric: true, onChange: (x) => change(s, 'volume', 'max', x) }),
+        choice({ label: t('Change per twist'), options: VOLUME_STEP, value: v.step, unit: '%', numeric: true, onChange: (x) => change(s, 'volume', 'step', x) }),
       ],
-      'Twisting at a media player never raises it above the limit; turning it down always works.',
+      t('Twisting at a media player never raises it above the limit; turning it down always works.'),
     ),
     card('', [
       text(
         result ? S.status(/^Saved/.test(result)) : S.helper,
-        result || 'Changes go to Home Assistant; the watch picks them up when it next syncs. Gesture thresholds and the room sensor: Home Assistant → Kestrel → Configure.',
+        result
+          ? // the phone part (lib/side.js) writes it in English: /* t */ 'Saved. The watch picks it up when it next syncs.' or /* t */ 'Not saved' and why
+            translateMessage(t, result)
+          : t('Changes go to Home Assistant; the watch picks them up when it next syncs. Gesture thresholds and the room sensor: Home Assistant → Kestrel → Configure.'),
       ),
     ]),
   ]
@@ -251,7 +260,7 @@ function describe(e) {
 function probes(s) {
   const log = readJson(s, 'probeLog', [])
   return card(
-    `Probe results (${log.length})`,
+    t('Probe results ({n})', { n: log.length }),
     [
       ...log.map((e) =>
         View({ style: { marginTop: '8px', paddingTop: '8px', borderTop: `1px solid ${C.line}` } }, [
@@ -259,9 +268,9 @@ function probes(s) {
           text(S.helper, describe(e)),
         ]),
       ),
-      Button({ label: 'Clear results', style: S.button, onClick: () => s.setItem('clearLog', String(Date.now())) }),
+      Button({ label: t('Clear results'), style: S.button, onClick: () => s.setItem('clearLog', String(Date.now())) }),
     ],
-    log.length ? null : 'Measurements from More → Probes on the watch show up here.',
+    log.length ? null : t('Measurements from More → Probes on the watch show up here.'),
   )
 }
 
@@ -269,7 +278,7 @@ AppSettingsPage({
   build(props) {
     const s = props.settingsStorage
     return View({ style: S.page }, [
-      View({ style: S.header }, [text(S.title, 'Kestrel'), text(S.subtitle, 'Point at a device, trigger it')]),
+      View({ style: S.header }, [text(S.title, 'Kestrel'), text(S.subtitle, t('Point at a device, trigger it'))]),
       builds(s),
       ...watchSettings(s),
       probes(s),

@@ -10,6 +10,10 @@ on whatever the emulator's wandering compass says. Never commit watch-store/.
 
 With --extremes, the devices and rooms are many and long-named instead, to see what a
 full house does to each screen (tools/emu_check.sh).
+
+With --language de-DE, the app shows that language in place of English, to check a translation on the
+watch's screen without changing the emulator's language. --language pseudo is a made-up one
+(tools/texts.mjs).
 """
 import json
 import shutil
@@ -81,4 +85,7 @@ old = "      onAim(a) {\n"
 if old not in s:
     sys.exit("page/point.js: onAim() not found")
 pt.write_text(s.replace(old, old + "        a = { ...a, ready: true, heading: 2, pitch: 4, roll: 0 }\n", 1))
+if "--language" in sys.argv:
+    language = sys.argv[sys.argv.index("--language") + 1]
+    subprocess.run(["node", str(REPO / "tools/texts.mjs"), "--show", language, str(DST)], check=True)
 print("watch-store ready: zepp-devkit emu install watch-store")
