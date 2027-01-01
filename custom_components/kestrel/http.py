@@ -62,6 +62,7 @@ from .const import (
     TOKEN_HEADER,
 )
 from .targets import MAX_TARGETS, action_fits, is_offered, list_targets, service_call, volume_call
+from .texts import async_texts
 from .watchdata import SECTIONS, areas, current_room, settings_of
 from .watches import Watches
 
@@ -75,6 +76,8 @@ def _watches(hass: HomeAssistant) -> Watches | None:
 
 
 def _error(message: str, status: HTTPStatus) -> web.Response:
+    """An error for the watch, in English: the watch shows it in its own language when it has a
+    translation (tools/texts.mjs collects these texts into the watch app's .po files)."""
     return web.json_response({"message": message}, status=status)
 
 
@@ -171,14 +174,11 @@ class PairView(HomeAssistantView):
             return _error("Too many pairing requests: wait a few minutes", HTTPStatus.TOO_MANY_REQUESTS)
         body = await _json_object(request) or {}
         pairing = watches.start_pairing(str(body.get("watch_name") or "Watch"), device_id=body.get("device_id"))
+        text = await async_texts(hass)
         persistent_notification.async_create(
             hass,
-            (
-                f"The watch **{pairing.watch_name}** wants to pair with Kestrel.\n\n"
-                f"Enter this code on the watch: **{pairing.code}**\n\n"
-                f"The code works for {PAIRING_TTL // 60} minutes. If you didn't start this, ignore it."
-            ),
-            title="Kestrel pairing code",
+            text("pairing_message", watch=pairing.watch_name, code=pairing.code, minutes=PAIRING_TTL // 60),
+            title=text("pairing_title"),
             notification_id=_notification_id(pairing.pairing_id),
         )
         return web.json_response({"pairing_id": pairing.pairing_id, "expires_in": PAIRING_TTL})

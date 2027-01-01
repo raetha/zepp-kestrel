@@ -142,7 +142,7 @@ rules:
     status: done
   exception-translations:
     status: done
-    comment: watch_unpaired in strings.json.
+    comment: watch_unpaired in strings.json. Errors of the watch API are translated on the watch.
   icon-translations:
     status: done
     comment: icons.json for every entity.

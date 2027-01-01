@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .const import signal_watch_updated
 from .entity import KestrelEntity, add_per_watch
 from .paintmap import render
+from .texts import async_texts
 from .watches import Watches
 
 PARALLEL_UPDATES = 0
@@ -71,4 +72,4 @@ class PaintMap(KestrelEntity, ImageEntity):
         # room names from the calibrations, else from Home Assistant's areas (a room sensor tags spots too)
         rooms = {a.id: a.name for a in ar.async_get(self.hass).async_list_areas()}
         rooms.update({k: str(r.get("name") or k) for k, r in (synced.get("rooms") or {}).items()})
-        return render(synced.get("paints") or {}, rooms, self._name).encode()
+        return render(synced.get("paints") or {}, rooms, self._name, await async_texts(self.hass)).encode()

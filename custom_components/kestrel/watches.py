@@ -49,6 +49,7 @@ from .const import (
 )
 from .home import HomeNetworks
 from .targets import Offered
+from .texts import Text
 from .watchdata import (
     PAINTS_MAX_DEVICES,
     PAINTS_MAX_SPOTS,
@@ -208,12 +209,12 @@ class Watches:
         device = dr.async_get(self.hass).async_get_device_by_identifier((DOMAIN, watch_id), self.entry_id)
         return (device and (device.name_by_user or device.name)) or watch.get("name") or watch_id
 
-    def label(self, watch_id: str) -> str:
+    def label(self, watch_id: str, text: Text) -> str:
         """A name that tells watches apart in lists, even two with the same name."""
         watch = self.watches.get(watch_id, {})
         paired = watch.get("paired_at")
         when = dt_util.as_local(dt_util.utc_from_timestamp(paired)).strftime("%Y-%m-%d") if paired else "?"
-        return f"{self.display_name(watch_id)} ({len(watch.get('paints', {}))} painted, paired {when})"
+        return text("watch_label", watch=self.display_name(watch_id), painted=len(watch.get("paints", {})), date=when)
 
     # ------------------------------------------------------------ carrying a setup over
     def setups_for(self, watch_id: str) -> list[dict[str, Any]]:
