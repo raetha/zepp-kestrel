@@ -46,6 +46,12 @@ def test_the_gate_covers_every_check_job() -> None:
     assert set(jobs["ci"]["needs"]) == {job_id for job_id, job in jobs.items() if "if" not in job}
 
 
+def test_resetting_dev_never_loses_newer_work() -> None:
+    pushes = [line for name, step in STEPS for line in step.get("run", "").splitlines() if "git push" in line]
+    assert pushes
+    assert [line for line in pushes if "--force-with-lease=" not in line] == []
+
+
 def test_the_watch_test_build_is_renewed_in_time() -> None:
     """Zepp's codes last 7 days: a run at least every 3 leaves room for one to fail. GitHub runs the default
     branch's schedules, so the schedule only starts dev's build.yml, and works from any branch."""
@@ -56,4 +62,7 @@ def test_the_watch_test_build_is_renewed_in_time() -> None:
     renew = WORKFLOWS["renew.yml"]["jobs"]["renew"]
     assert renew["permissions"] == {"actions": "write"}
     assert "workflows/build.yml/dispatches\" -f ref=dev" in renew["steps"][-1]["run"]
-    assert "workflow_dispatch" in WORKFLOWS["build.yml"]["jobs"]["preview-check"]["if"]
+    jobs = WORKFLOWS["build.yml"]["jobs"]
+    assert "workflow_dispatch" in jobs["preview-check"]["if"]
+    audit = next(step for step in jobs["build"]["steps"] if "npm audit" in step.get("run", ""))
+    assert audit["if"] == "github.event_name != 'workflow_dispatch'"

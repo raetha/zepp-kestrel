@@ -20,6 +20,15 @@ The steps are the `repo-review` skill's; this list adds what's particular to Kes
 10. **Leftovers and docs:** finished experiments, compatibility with builds nobody runs any more (none before the first release), unused code (CodeQL's "unused" findings), stale comments and docs (`CLAUDE.md`, `docs/`, README, `PRIVACY.md`, the store listing).
 11. **Record it:** a dated section below naming every step with its outcome, and changelog lines for anything users notice.
 
+## 2027-01-01: `repo-workflow`, with `main` as the default branch
+
+The repository, its GitHub settings and every rule in the skill's current version, compared after the switch; ha-dockhand, zepp-watch-faces and HoardStuff for the settings. Not a full review.
+
+- **The same as the others:** the `main` ruleset (active, on the default branch: squash only, `CI passed`, CodeQL, code quality), `dev`'s protection (force pushes allowed, deletion not), squash merging with branches deleted, private vulnerability reporting, secret scanning with push protection, Dependabot's security updates, CodeQL's default setup. Not readable from a session: whether Actions' own settings and the Pages environment are right, but a renewal started from `main` built `dev`, uploaded the preview and deployed the page.
+- **Fixed:** sync-dev resets `dev` with a lease, so work pushed meanwhile stops it instead of being lost; CI runs `npm audit`; the settings list names the Security page.
+- **`main` has more than HoardStuff's**, until the first release: what the Marketplace needs, `renew.yml` with a small `build.yml` (the preview code expires, and GitHub runs schedules from the default branch), and an empty `watch/app.js`, without which the JavaScript half of code scanning fails there.
+- **Kept, from the owner's decision of 2026-12-31:** a manual run refreshes only the watch app, and publishes the integration only when it changed.
+
 ## 2027-01-01: ZML 0.0.50
 
 Not a review: the update the one below held, taken before the first release at the owner's wish, with Zeus CLI 1.10.3 (which it needs) and zepp-devkit 0.3.0.

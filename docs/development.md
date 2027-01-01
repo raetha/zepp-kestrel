@@ -130,7 +130,7 @@ Where Zepp's servers can't be reached (most sessions), run the **Emulator check*
 
 ## Branches and releases
 
-`main` holds releases only: each commit on it is one release, squash-merged from a pull request, so its history reads release by release. Day-to-day work happens on other branches. Until the first release it holds the bare minimum instead: a README pointing to `dev`, the licence, what the Marketplace needs to find the repository (`hacs.json`, the integration's manifest and a placeholder), Dependabot's settings, `renew.yml`, and a `build.yml` that only checks those (GitHub starts `dev`'s by hand only when `main` has a file of that name).
+`main` holds releases only: each commit on it is one release, squash-merged from a pull request, so its history reads release by release. Day-to-day work happens on other branches. Until the first release it holds the bare minimum instead: a README pointing to `dev`, the licence, what the Marketplace needs to find the repository (`hacs.json`, the integration's manifest and a placeholder), an empty `watch/app.js` for code scanning, Dependabot's settings, `renew.yml`, and a `build.yml` that only checks those (GitHub starts `dev`'s by hand only when `main` has a file of that name).
 
 | Branch | What goes there | What a push does |
 | --- | --- | --- |
@@ -161,7 +161,7 @@ Releasing (only when the owner asks):
 Rehearsed on December 31, 2026 without publishing: `release-plan` gives "RELEASE 0.1.0", and the notes, `kestrel.zip` and the install page come out right. In order, once the owner has tried the newest test build and says to release:
 
 1. On `dev`, with step 1 above: delete `DRAFT`, delete the README's "No release yet" line, and leave `version.code` at 1 (the store has never had a package). None of this publishes a test build.
-2. Pull request 8 (`dev` into `main`) becomes the release's: title "Kestrel 0.1.0", description the new changelog section. Until then it stays unmerged, so that Kestrel's code reaches `main` with its first release (the owner, Dec 31, 2026). `main`'s code scanning starts with it, since there's nothing to scan there before.
+2. Pull request 8 (`dev` into `main`) becomes the release's: title "Kestrel 0.1.0", description the new changelog section. Until then it stays unmerged, so that Kestrel's code reaches `main` with its first release (the owner, Dec 31, 2026). Until then code scanning looks at `dev` and its pull requests; on `main` it only has the placeholders (`watch/app.js` is there so its JavaScript scan has something to read).
 3. After the merge, check the release has the `.zpk`, `.zab`, packages and `kestrel.zip`, that the install page shows 0.1.0, and that `dev` was reset.
 4. On the owner's watch: delete any old app called just "Kestrel" from October first (same app ID, higher version code). Install 0.1.0 from the install page, pair it and take over the test build's setup.
 5. The store: [docs/store.md](store.md).
@@ -185,6 +185,7 @@ Repository settings (owner, one time):
 - **Settings → Pages → Source: GitHub Actions.** Without this the deploy step fails and no test build is published.
 - **Settings → Environments → github-pages → Deployment branches and tags**: add `dev` next to `main`. By default only `main` may deploy, so test builds from `dev` fail with "Branch "dev" is not allowed to deploy to github-pages due to environment protection rules".
 - **Settings → Rules → Rulesets**: one for `main` (no deletion, no force pushes, a pull request before merging, squash only). **Require status checks:** `CI passed`. **Require code scanning results:** CodeQL.
+- **Settings → Security**: private vulnerability reporting, Dependabot alerts, secret scanning with push protection, and CodeQL's default setup, all on.
 - **Settings → General → Pull Requests**: allow only squash merging, and **Automatically delete head branches** (merged `try/…` and Dependabot branches go).
 - **Settings → Branches → classic branch protection rule for `dev`**: nothing required (work and Dependabot merges land on it directly), deletions not allowed, so auto-delete never removes it after a release pull request, and **force pushes allowed**, because the `sync-dev` job resets `dev` to `main` with one after each release. Use a classic rule, not a ruleset: a ruleset's "Restrict deletions" has been reported not to stop auto-delete when an admin can bypass it.
 
@@ -192,7 +193,7 @@ Repository settings (owner, one time):
 
 `.github/workflows/build.yml`:
 
-- **Every push and pull request:** `zepp-devkit release-plan` (fails if the three version files disagree or, once `DRAFT` is gone, if the changelog has no section for the release: `[Unreleased]` is enough on `dev`, `main` and pull requests into it need `## [X.Y.Z]`), `npm test`, a Zeus build of the watch app, the HA component's tests with at least 95% coverage (`ha-tests`, Python 3.14; `test_workflows.py` there checks the workflows' own rules), and `validate`: Home Assistant's hassfest and the HACS repository checks.
+- **Every push and pull request:** `zepp-devkit release-plan` (fails if the three version files disagree or, once `DRAFT` is gone, if the changelog has no section for the release: `[Unreleased]` is enough on `dev`, `main` and pull requests into it need `## [X.Y.Z]`), `npm test`, `npm audit` (fails only on what's bundled into the watch app, and is left out of refreshes), a Zeus build of the watch app, the HA component's tests with at least 95% coverage (`ha-tests`, Python 3.14; `test_workflows.py` there checks the workflows' own rules), and `validate`: Home Assistant's hassfest and the HACS repository checks.
 - **On `main`, when the `X.Y.Z` tag doesn't exist yet:** creates the tag and a GitHub release, with notes from the changelog plus install instructions (`tools/release_notes.py`). The integration's dev pre-releases carry the changelog's `[Unreleased]` section.
 - **`CI passed`:** a gate job that passes only when every check above did; it's the one status check the `main` ruleset requires, so jobs can change without touching the ruleset. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git.
 - **On `dev` and `main`, and by hand:** publishes the test builds that are due, from the tip of `dev`, and redeploys the Pages site with the watch app's ("Test builds" below). The public install page only ever offers released versions.
@@ -225,7 +226,6 @@ The watch app's test build is on an unlisted page: **https://raetha.github.io/ze
 The integration's builds never expire, so nothing refreshes them, and its users aren't offered an update that changes nothing.
 
 **Versions** are `<X.Y.Z>-dev.<n>`: X.Y.Z is the expected next version (the next patch while `dev` still holds a released one), and n counts test builds, one count for both parts. A change to only one part leaves the other at its older number, so the two often differ; neither compares itself with the other. A refresh keeps the name. The watch's version code is the workflow's run number, since Zepp needs it to rise with every upload. The page's `dev/builds.json` holds the watch app's last build, for the next run to compare with; the integration's is its newest tag.
-
 
 - `tools/make_dev_variant.py` copies `watch/` to `watch-dev/` (ignored by git) as "Kestrel DEV": its own app ID (1134161, registered in Zepp's developer console), the test build's version, and that version stamped into `lib/version.js`.
 - It installs **next to** the released app and pairs separately.

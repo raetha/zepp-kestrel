@@ -91,6 +91,14 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # fails on known holes in what's bundled into the watch app; those in build tools are only shown.
+      # Not on a refresh: a hole found overnight mustn't let the preview code expire
+      - name: Audit the npm packages
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          npm audit --omit=dev
+          npm audit || true
+
       - name: README watch table matches watch/models.json
         run: python3 tools/models_table.py --check
 
@@ -446,7 +454,8 @@ jobs:
             fi
           fi
           if [ "$released" = true ]; then
-            git push --force origin origin/main:refs/heads/dev
+            # the lease stops the reset when something reached dev since the comparison
+            git push --force-with-lease="dev:$(git rev-parse origin/dev)" origin origin/main:refs/heads/dev
             echo "dev reset to main"
           else
             echo "::warning::dev has changes that weren't released: left as it is"
