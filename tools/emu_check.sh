@@ -38,7 +38,8 @@ zepp-devkit emu start
 zepp-devkit emu install watch-store
 emu apps; tap 240 362 4; shot a01-home
 tap 240 174 5; shot a02-point
-tap 240 200 2; shot a03-triggered; sleep 6; back
+tap 240 200 2; shot a03-triggered; sleep 6
+emu key home; sleep 1; shot a03-button; sleep 6; back # the image's upper button sends HOME
 tap 240 238 5; shot a04-paint-rooms
 tap 240 170 2; shot a05-paint-devices
 tap 240 108 2; shot a06-paint-ready

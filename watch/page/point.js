@@ -232,6 +232,7 @@ Page(
         this.unkeys = listenKeys(() => !this.justDimmed && this.trigger('button'), {
           onSelectPress: () => this.holdStart(),
           onSelectRelease: () => this.holdEnd(),
+          home: true, // the upper button of a two-button watch: swipe right to leave Point
         })
         this.detailed = settings().diagnostics.detailed
         this.openedAt = Date.now()
