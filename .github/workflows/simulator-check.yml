@@ -1,0 +1,36 @@
+name: Simulator check
+# One-off: Kestrel on the new emulator of Zepp's simulator 2.1.4, on this branch only. Never merge.
+on:
+  push:
+    branches: [try/simulator-2.1.4]
+permissions:
+  contents: read
+env:
+  NODE_OPTIONS: --no-deprecation
+jobs:
+  kestrel:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {size: 480x480, image: 2af575c0d60f140d92a0118adeddb9be, source: 11141376}
+    env:
+      IMAGE_ID: ${{ matrix.image }}
+      SOURCE: ${{ matrix.source }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q xdotool imagemagick >/dev/null
+          pip install -q -r tools/requirements.txt; npm ci >/dev/null; npm install -g @zeppos/zeus-cli@1.10.3 2>&1 | tail -1
+      - name: Check
+        run: bash tools/simcheck/kestrel.sh

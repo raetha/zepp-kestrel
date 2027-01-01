@@ -6,7 +6,7 @@ name: Emulator check
 
 on:
   push:
-    branches: [try/simulator-2.1.4]
+    branches: [try/emulator-off]
   workflow_dispatch:
     inputs:
       model:
