@@ -45,7 +45,7 @@ The emulator sweep (docs/development.md → "Checking other watch models"; resul
 - **API level 5.0: weighed on January 1, 2027, and left for when something needs it.** Kestrel keeps `minVersion` 3.6 and target 4.0. Asking for 5.0 would drop the Balance (3.7), both Active 2 and the Bip 6 (4.2), which all work today, and any watch whose firmware isn't updated yet, for little:
   - The Balance 3's fifth button (`KEY_MIDDLE`) works without raising `minVersion`: compare with the constant only where it's defined.
   - `LIST_VIEW` allows rows with their own buttons and switches, which no screen needs (lists that scroll have been possible all along, with `SCROLL_LIST`). `LocalTransferFile` needs a new phone side, which an iPhone doesn't take. The storage, encoding and random-number helpers replace things that already work.
-  - Kestrel runs the same either way on Zepp's second emulator, which offers API level 5.0 on a generic 480×480 watch (zepp-devkit's `docs/backlog.md`): every screen, built for 4.0 and for 5.0.
+  - Kestrel runs the same either way on Zepp's second emulator, which offers API level 5.0 on a generic 480×480 watch (zepp-devkit's `docs/backlog.md`): Home, Point, Paint and More, built for 4.0 and for 5.0. The other screens were not opened there.
 
 ## The phone side on an iPhone
 
