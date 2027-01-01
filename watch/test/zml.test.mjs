@@ -6,8 +6,10 @@
 // one against the installed watch half: ZML_PHONE=<an unpacked @zeppos/zml package> npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
@@ -207,4 +209,23 @@ test('losing Bluetooth fails the request at once, and the next one connects agai
   assert.ok(Date.now() - started < 500)
   world.connected = true
   assert.equal((await page.request({ method: METHOD.STATUS }, { timeout: 500 })).paired, true)
+})
+
+/** Zepp's compiler for watches, as Zeus brings it, or null. */
+function compiler() {
+  const root = spawnSync('npm', ['root', '-g'], { encoding: 'utf8' }).stdout.trim()
+  const qjsc = path.join(root, '@zeppos/zeus-cli/node_modules/@zeppos/qjsc-linux-x64/bin/qjsc')
+  return fs.existsSync(qjsc) ? qjsc : null
+}
+
+// zeus preview, which makes the test builds, compiles ZML as it is; zeus build compresses it first
+test('the watch half compiles as it is installed', { skip: !compiler() && 'needs the Zeus CLI' }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zml-'))
+  t.after(() => fs.rmSync(dir, { recursive: true }))
+  for (const name of ['zml-app.js', 'zml-page.js']) {
+    const code = fs.readFileSync(path.join(ZML, 'dist', name), 'utf8')
+    fs.writeFileSync(path.join(dir, name), code.slice(0, code.lastIndexOf('export')))
+    const done = spawnSync(compiler(), ['-c', '-o', `${name}.c`, name], { cwd: dir, encoding: 'utf8' })
+    assert.equal(done.status, 0, `${name}: ${done.stderr}`)
+  }
 })

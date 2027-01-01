@@ -68,7 +68,7 @@ Prefer a maintained library over our own code; write our own when nothing mainta
 
 | Need | Choice | Why |
 | --- | --- | --- |
-| Watch ↔ phone messaging, side-service HTTP | `@zeppos/zml` | Zepp's official library. 0.0.50 needs Zeus CLI 1.10.3 (older ones stop at "invalid property name"). `watch/test/zml.test.mjs` runs its watch and phone halves against each other; run it with the phone half of older builds too (`ZML_PHONE`), since an iPhone keeps the first one. |
+| Watch ↔ phone messaging, side-service HTTP | `@zeppos/zml` | Zepp's official library. 0.0.50 needs Zeus CLI 1.10.3 (older ones stop at "invalid property name"), and `tools/patch_zml.mjs`, which `npm install` runs, renames one field of it that `zeus preview` can't compile. `watch/test/zml.test.mjs` runs its watch and phone halves against each other; run it with the phone half of older builds too (`ZML_PHONE`), since an iPhone keeps the first one. |
 | Mean, median, quantiles, standard deviation | `simple-statistics` (ISC) | Maintained; about 3.4 KB bundled for what we use. `watch/lib/stats.js` wraps it. |
 | Circular statistics (compass headings) | Our own `watch/lib/circular.js` | `angles` (MIT, maintained) has normalising, distances and a plain average, but no weighted mean and no spread measure, which the paint model needs; it also keeps a global scale setting. |
 | Pitch and roll from gravity | Our own `watch/lib/aim.js` | Two textbook formulas. Sensor-fusion libraries (for example `ahrs`, unmaintained since 2023) need raw magnetometer readings, which Zepp OS doesn't expose (the compass API gives only a heading). |
