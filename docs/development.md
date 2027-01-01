@@ -29,7 +29,7 @@ This is the canonical guide for the repository. Read it before changing anything
 ```bash
 npm install                                  # @zeppos/zml, device types, ws
 pip install -r tools/requirements.txt        # pillow, qrcode
-npm install -g @zeppos/zeus-cli@1.9.3        # builds the watch app
+npm install -g @zeppos/zeus-cli@1.10.3        # builds the watch app
 
 # the HA component's tests need Python 3.14
 uv venv .venv --python 3.14
@@ -68,7 +68,7 @@ Prefer a maintained library over our own code; write our own when nothing mainta
 
 | Need | Choice | Why |
 | --- | --- | --- |
-| Watch ↔ phone messaging, side-service HTTP | `@zeppos/zml` | Zepp's official library. |
+| Watch ↔ phone messaging, side-service HTTP | `@zeppos/zml` | Zepp's official library. 0.0.50 needs Zeus CLI 1.10.3 (older ones stop at "invalid property name"). `watch/test/zml.test.mjs` runs its watch and phone halves against each other; run it with the phone half of older builds too (`ZML_PHONE`), since an iPhone keeps the first one. |
 | Mean, median, quantiles, standard deviation | `simple-statistics` (ISC) | Maintained; about 3.4 KB bundled for what we use. `watch/lib/stats.js` wraps it. |
 | Circular statistics (compass headings) | Our own `watch/lib/circular.js` | `angles` (MIT, maintained) has normalising, distances and a plain average, but no weighted mean and no spread measure, which the paint model needs; it also keeps a global scale setting. |
 | Pitch and roll from gravity | Our own `watch/lib/aim.js` | Two textbook formulas. Sensor-fusion libraries (for example `ahrs`, unmaintained since 2023) need raw magnetometer readings, which Zepp OS doesn't expose (the compass API gives only a heading). |
@@ -127,14 +127,6 @@ What the emulator can and can't tell you:
 ### The emulator on GitHub
 
 Where Zepp's servers can't be reached (most sessions), run the **Emulator check** workflow (`.github/workflows/emulator.yml`) on the branch to check, by hand: `gh api -X POST repos/raetha/zepp-kestrel/actions/workflows/emulator.yml/dispatches -f ref=<branch>`. It runs `tools/emu_check.sh`: every screen with a pretend phone, again with 1000 devices and long names, and with no phone. Each screen is a `SHOT <name> <base64 JPEG>` line in the job log, followed by the firmware's errors; an error fails the run. The `model` input also sweeps one other watch model.
-
-### Zeus behind a proxy
-
-Zeus CLI 1.9.3 bundles axios 1.8, which sends plain-HTTP requests to an HTTPS proxy and fails with a 405. Upgrade it inside the global install:
-
-```bash
-cd "$(npm root -g)/@zeppos/zeus-cli" && npm i axios@latest --no-save
-```
 
 ## Branches and releases
 
@@ -255,7 +247,7 @@ The integration's builds never expire, so nothing refreshes them, and its users 
 - waiting: build 85's preview passed its 48-hour `packageInfo.expiredTime` on Nov 2, and on Dec 7 the watch ran build 138 while the phone side still ran 85 (the watch app kept running, too). The preview lifetime doesn't matter;
 - turning Developer Mode off and on (Dec 7): the Zepp app restarted its side services, and Kestrel's was still 85.
 
-Reinstalling the Zepp app, then installing Kestrel from a preview QR code, is the only thing that has replaced it. Logging out of the Zepp account might too, but it means pairing every device again, so it's untested. Zepp's documentation and forums say nothing about any of this; a store install may behave differently (check at the first release). Reported to Zepp on Dec 7, 2026: [zepp-health/zeppos-samples#91](https://github.com/zepp-health/zeppos-samples/issues/91).
+Reinstalling the Zepp app, then installing Kestrel from a preview QR code, is the only thing that has replaced it. Logging out of the Zepp account might too, but it means pairing every device again, so it's untested. Zepp's documentation and forums say nothing about any of this; a store install may behave differently (check at the first release). ZML can't change it either: it runs inside the phone side, after the Zepp app has chosen which copy to start (below), and nothing in 0.0.50 touches that. Reported to Zepp on Dec 7, 2026: [zepp-health/zeppos-samples#91](https://github.com/zepp-health/zeppos-samples/issues/91).
 
 **Where the old copy lives.** By Dec 2026 the Zepp app (iPhone) runs side services in a new runtime (`side-5.0.0-release.3`, built Nov 5, 2026), with structured `event=…` log lines. Starting Kestrel's phone side, it reads the app's stored details before any of our code runs (`event=mini-app.metadata … appName="Kestrel DEV" appVersion=0.1.0-dev.85 appVersionCode=85`), then loads the phone side's code from its own storage (`event=side-service.code.fetch … serviceCodeSize=…`). So the Zepp app's own record of the app is what stays at the first build, not just our code: an install updates the watch app (the log shows `event=app-store.notification … type=appInstalled appId=1134161`) and leaves that record alone.
 

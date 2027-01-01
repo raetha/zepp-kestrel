@@ -30,10 +30,6 @@ Detailed diagnostics now record what's needed to decide these (`docs/design.md` 
 - **"Matches the watch" on the Phone app version sensor.** On an iPhone the phone part usually runs an older build, so `matches_watch: false` is normal and means nothing to act on. Report whether the phone part is too old for the watch instead, or drop the attribute.
 - **Translations.** The watch app and the integration are English only. The integration's forms, entities and errors already go through Home Assistant's translations; a few texts are built in code (spot counts and "removed" in Configure's lists, the paint map's titles, the pairing notification, and the messages the watch shows from Home Assistant). The watch app has its texts in the pages: Zepp OS has a translation system (`getText`), and each language needs checking on the round screen.
 
-## Zepp's libraries and tools
-
-- **ZML 0.0.50 and Zeus CLI 1.10.3** (tried Dec 31, 2026, per-watch package about 196 kB today). Planned for right after the first release, with a test on the owner's watch. ZML 0.0.50 on Zeus 1.9.3 doesn't build ("invalid property name"). Zeus 1.10.3 with today's ZML builds, 10% bigger; both together, 29% bigger. The phone part on an iPhone stays at the first build installed, so a watch with the new ZML would talk to a phone part with the old one: check on the emulator and on the real watch. Zeus 1.10.3 also puts the intermediate product back into the store's `.zab` (`docs/store.md`). zepp-devkit's preview upload hooks into Zeus, so it needs checking on the new version too.
-
 ## More watches
 
 The emulator sweep (docs/development.md → "Checking other watch models"; results in `watch/models.json` and the README table) found every model on Zepp OS 4 or later working. None of this holds up the first release, which lists the Zepp OS 3.x watches as not supported:

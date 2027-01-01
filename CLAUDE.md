@@ -23,12 +23,12 @@ Kestrel: point an Amazfit / Zepp OS watch at a smart-home device and trigger it,
   ```bash
   apt-get update && apt-get install -y libvte-2.91-0 libaio1t64 libsdl2-2.0-0 xvfb xdotool
   pip install --break-system-packages -r tools/requirements.txt   # includes zepp-devkit
-  npm install && npm install -g @zeppos/zeus-cli@1.9.3
+  npm install && npm install -g @zeppos/zeus-cli@1.10.3
   zepp-devkit emu setup && zepp-devkit emu start
   ```
 
 - Loop: `zepp-devkit emu install watch`, then `apps`, then `tap 240 362` (the app's row in the app list), then `tap`/`swipe`/`shot out.png`. Back is `swipe 5 240 300 240`. The firmware log (with `console.log`) is `tools/.emu/serial.log`.
-- Network allowlist needed: `*.zepp.com` and `*.huami.com`. Without it, run the **Emulator check** workflow on GitHub instead and read its log (`docs/development.md` → "The emulator on GitHub"). Zeus CLI 1.9.3 ships axios 1.8, which fails through an HTTPS-only proxy with a 405; upgrade axios inside the global zeus-cli install (`docs/development.md` → "Zeus behind a proxy").
+- Network allowlist needed: `*.zepp.com` and `*.huami.com`. Without it, run the **Emulator check** workflow on GitHub instead and read its log (`docs/development.md` → "The emulator on GitHub").
 
 ## Hard-won facts (details in docs/development.md)
 
@@ -44,7 +44,7 @@ Kestrel: point an Amazfit / Zepp OS watch at a smart-home device and trigger it,
 - Phone-side settings storage (`this.settings` in `lib/side.js`) is small: never put raw traces or trails there, and never let a storage write fail a request. Forward to Home Assistant first.
 - Every `@zos/*` API that needs a permission throws "PERMISSION DENIED <code>" at runtime without it in `app.json` (e.g. `device:os.local_storage` for `@zos/storage`). The emulator catches these.
 - To check screens that need synced data on the emulator, make `watch-dev` (`tools/make_dev_variant.py`) and give `page/store.js` default targets and paints there; never commit that.
-- Zepp OS cancels a page's timers when the page closes, and pages don't stay open underneath others (Home is rebuilt on the way back). ZML's phone handshake and request timeouts run on the asking page's timers, so leaving a page mid-request left the handshake pending forever and hung every later request. `ask()` in `page/ui.js` adds a backup timer and resets a handshake stuck past 5.5 s: always go through it.
+- Zepp OS cancels a page's timers when the page closes, and pages don't stay open underneath others (Home is rebuilt on the way back). ZML's phone handshake and request timeouts run on the asking page's timers, so leaving a page mid-request left the handshake pending forever and hung every later request. `ask()` in `page/ui.js` adds a backup timer and resets a handshake stuck past 5.5 s (`lib/handshake.js`, which reads ZML's own state): always go through it. ZML 0.0.50 still needs that; `watch/test/zml.test.mjs` checks it against the installed ZML.
 - The watch's own vibration jolts the accelerometer enough to look like a snap or tap: `haptics.onBuzz()` lets gesture detection ignore it (`GestureDetector.quiet()`), and Point ignores gestures for 3 s after each trigger.
 - The emulator feeds synthetic motion at about 25 Hz in every frequency mode and a wandering compass. Its sensor numbers say nothing about the real watch.
 - On every launch the emulator log shows `Mini Program Error TypeError: cannot set property 'exports' of undefined` from `app.js`. It comes after ZML's `BaseApp` has registered the app and doesn't stop anything working; watch for it on the real watch.
