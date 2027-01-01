@@ -78,6 +78,7 @@ The watch is offered every supported entity except hidden, disabled, and devices
 
 | Entity | What it shows |
 | --- | --- |
+| Trigger (event) | Records each time the watch triggers, dims or changes the volume of something; attributes say what, how and from which room. Pick it in the automation editor: see [Events (triggers)](#events-triggers). |
 | Last triggered | The device the watch last triggered; attributes say how (button, tap, flick, snap, dim), from which room and when. Handy for automations along with the `kestrel_fired` event. |
 | Room | The room the watch last placed itself in (only updated while Kestrel is open). |
 | Gesture trigger (switch) | Turns the flick/snap/tap trigger on or off, for example from an automation while you work out. |
@@ -127,7 +128,7 @@ Under **More → Probes** on the watch. Results show on the watch, and once the 
 - Point at a lamp across the room and flick your wrist (or just hold the aim, with instant toggle) to switch it, without a phone or a wall switch.
 - Twist your wrist to dim a light you're pointing at.
 - Trigger scenes or scripts by pointing at a spot: paint a corner of the room as a "movie time" script.
-- Build automations on what you point at: the `kestrel_fired` event and the Last triggered sensor say what was triggered, how and where.
+- Build automations on what you point at: each watch's Trigger event entity, the `kestrel_fired` event and the Last triggered sensor say what was triggered, how and where.
 
 ### Supported devices
 
@@ -188,14 +189,16 @@ The watch can trigger lights, switches, fans, media players, locks, covers, clim
 
 ### Events (triggers)
 
-`kestrel_fired` fires for every action a watch runs:
+Each watch has a **Trigger** event entity (for example `event.amazfit_watch_trigger`). Its event type is the action, `toggle` (Triggered: switched, run or pressed), `dim` (Dimmed) or `volume` (Volume changed), and its attributes are `target`, `via` and `area_id`, as in the table below.
+
+`kestrel_fired` fires on Home Assistant's event bus at the same moments, for every watch:
 
 | Field | Meaning |
 | --- | --- |
 | `watch_id`, `watch_name` | Which watch |
 | `target` | The entity triggered |
-| `action` | `toggle` or `dim` |
-| `via` | `button`, `tap`, `flick`, `snap`, `dim` or `dwell` (instant toggle) |
+| `action` | `toggle`, `dim` or `volume` |
+| `via` | `button`, `tap`, `flick`, `snap`, `dim`, `volume` or `dwell` (instant toggle) |
 | `area_id` | The room the watch was in, if known |
 
 `kestrel_probe` carries measurement results from the watch's Probes screen (for development).
@@ -212,6 +215,22 @@ actions:
   - action: persistent_notification.create
     data:
       message: "{{ trigger.event.data.watch_name }} → {{ trigger.event.data.target }} ({{ trigger.event.data.via }})"
+```
+
+Do something more when one watch triggers one device (in the editor: **Event received**, then the watch's Trigger entity):
+
+```yaml
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.amazfit_watch_trigger
+    options:
+      event_type: toggle
+conditions: "{{ trigger.to_state.attributes.target == 'light.sofa' }}"
+actions:
+  - action: scene.turn_on
+    target:
+      entity_id: scene.movie
 ```
 
 Turn the gesture trigger off during a workout (here with a Zepp2Hass workout sensor; use your own):

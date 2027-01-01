@@ -17,10 +17,12 @@ The first release of Kestrel. Point your Amazfit watch at a light, a lock or a s
 - **Gets better with use:** clear triggers you didn't correct slowly refine where each device is.
 - **Watches:** Amazfit watches on Zepp OS 4 or later with a compass, round or square. The [README](https://github.com/raetha/zepp-kestrel#supported-devices) lists the models. Watches on Zepp OS 3.x aren't supported.
 
+- **Ready for your language:** Kestrel, the watch app and the integration, is in English, and [anyone can add another language](https://github.com/raetha/zepp-kestrel/blob/main/docs/translating.md).
+
 **Home Assistant integration**
 
 - **Works on your home network only,** over IPv4 or IPv6, never through Home Assistant Cloud. Each watch gets its own key, limited to Kestrel, and can only trigger the devices you offer it.
 - **What watches can use:** lights, switches, fans, media players, locks, covers, climate, scenes, scripts, buttons and input buttons and booleans. Offer all of them, or choose devices under Configure.
-- **Each watch is a device** with sensors, settings and a paint map. A `kestrel_fired` event says what was triggered, how and from which room, for your automations.
+- **Each watch is a device** with sensors, settings and a paint map. For your automations, its Trigger event entity and the `kestrel_fired` event say what was triggered, how and from which room.
 - **Your setup is kept in Home Assistant:** paints, rooms and settings survive a watch reset, and a new watch can take them over.
 - **Diagnostics you can share:** downloads leave out keys and addresses. Detailed diagnostics, off by default, record how pointing went for a week to help tune it.

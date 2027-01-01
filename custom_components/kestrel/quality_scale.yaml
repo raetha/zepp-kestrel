@@ -40,7 +40,7 @@ rules:
     comment: README "Removing Kestrel".
   docs-triggers:
     status: done
-    comment: 'README "Events (triggers)": kestrel_fired fields, kestrel_probe.'
+    comment: 'README "Events (triggers)": the Trigger event entity, kestrel_fired fields, kestrel_probe.'
   entity-event-setup:
     status: done
     comment: Entities subscribe to the watch's dispatcher signal in async_added_to_hass, removed with async_on_remove.

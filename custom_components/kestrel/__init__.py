@@ -3,8 +3,8 @@
 The integration gives watches a small API of their own (see http.py): pairing
 with a code shown in Home Assistant, the list of things they can point at, and
 running an action. Each paired watch is a device; deleting the device unpairs
-it. Every action fires a `kestrel_fired` event for automations. Each watch's
-device has sensors (last triggered, room, last seen...) and switches (gesture
+it. Every action fires a `kestrel_fired` event for automations, and the watch's
+event entity. Each watch's device also has sensors (last triggered, room, last seen...) and switches (gesture
 trigger, instant toggle).
 """
 
@@ -26,7 +26,7 @@ from .watches import Watches
 type KestrelConfigEntry = ConfigEntry[Watches]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.IMAGE, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.EVENT, Platform.IMAGE, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
