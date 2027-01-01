@@ -1,0 +1,892 @@
+# Kestrel's texts, in English. Made by tools/texts.mjs from the code: change a text there, not here.
+# To translate Kestrel: docs/translating.md
+msgid ""
+msgstr ""
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: watch/page/gesture.js
+msgid "Wrist flick"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Finger snap"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Finger tap"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "On Point, aim, then flick your wrist once to trigger."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "On Point, aim, then snap your fingers once to trigger."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "On Point, aim, then tap your thumb and finger together once to trigger."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "After each buzz, flick your wrist once. {n} times."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "After each buzz, snap your fingers once. {n} times."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "After each buzz, tap your thumb and finger together once. {n} times."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "No wrist flicks."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "No finger snaps."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "No finger taps."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Try sharper wrist flicks."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Try sharper finger snaps."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Try sharper finger taps."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Gesture trigger is off.\n\nOn Point, press the select button or tap the circle instead."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "{gesture} isn't calibrated yet: press Calibrate so the watch learns yours."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "turn over {turn}°/s or jolt over {jolt}"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "turn over {turn}°/s"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "jolt over {jolt}"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "{gesture}: calibrated ({limits})."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "{gesture}: standard setting ({limits})."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Gesture"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Calibrate"
+msgstr ""
+
+#: watch/page/gesture.js watch/page/more.js
+msgid "Gesture: {gesture}"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Turn off"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Turn on"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Hold your arm out as if pointing at something."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "{i} of {n}: now!"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "{i}: turn {turn}°/s, jolt {jolt}"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Now point around slowly at a few things for {n} s, the way you aim."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Pointing around…"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Yours: turn {turn}°/s; jolt {jolt}"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Aiming: turn {turn}°/s, jolt {jolt}"
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Calibrated."
+msgstr ""
+
+#: watch/page/gesture.js
+msgid "Not calibrated: {reason}."
+msgstr ""
+
+#: watch/page/gesture.js watch/page/paint.js
+msgid "Again"
+msgstr ""
+
+#: watch/page/home.js watch/page/pair.js
+msgid "Checking…"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Phone runs another build"
+msgstr ""
+
+#: watch/page/home.js watch/page/more.js watch/page/pair.js watch/page/point.js
+msgid "Phone not reachable"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Not connected to Home Assistant"
+msgstr ""
+
+#: watch/page/home.js
+msgid "{home} · phone part too old"
+msgstr ""
+
+#: watch/page/home.js
+msgid "{home} · {n} painted"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Pair with HA"
+msgstr ""
+
+#: watch/page/home.js watch/page/more.js
+msgid "Probes"
+msgstr ""
+
+#: watch/page/home.js watch/page/point.js
+msgid "Point"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Paint a device"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Sync ({n})"
+msgstr ""
+
+#: watch/page/home.js watch/page/more.js
+msgid "More"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Already syncing…"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Syncing…"
+msgstr ""
+
+#: watch/page/home.js
+msgid "Sync failed: {error}"
+msgstr ""
+
+#: watch/page/home.js
+msgid "no reply"
+msgstr ""
+
+#: watch/page/home.js
+msgid "{n} of {total} devices"
+msgstr ""
+
+#: watch/page/home.js
+msgid "{n} devices"
+msgstr ""
+
+#: watch/page/home.js
+msgid "{n} areas"
+msgstr ""
+
+#: watch/page/home.js watch/page/point.js
+msgid "{n} painted"
+msgstr ""
+
+#: watch/page/home.js
+msgid "{n} rooms"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Gesture: off"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Rooms ({n})"
+msgstr ""
+
+#: watch/page/more.js watch/page/rooms.js
+msgid "Rooms"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Unpair"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Open on: Point"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Open on: Home"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Opens on Point; back for Home"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Opens on Home"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Screen: {n} s"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Screens stay on {n} s"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Instant: {n} s"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Instant: off"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Hold {n} s on a device"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Instant toggle off"
+msgstr ""
+
+#: watch/page/more.js
+msgid "Unpairing…"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Paint"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Finding your room…"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Room?"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Which room?"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "No devices yet. Go back and choose Sync."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "No devices in this room."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Room"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "painted"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Pick a spot to point at for it (the sofa, a picture, a corner). Press Start, then sweep slowly across that spot for 15 s."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Stand where you'd use it and point at it. Press Start, then sweep slowly across it for 15 s."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Spots painted so far: {n}."
+msgstr ""
+
+#: watch/page/paint.js watch/page/rooms.js
+msgid "Start"
+msgstr ""
+
+#: watch/page/paint.js watch/page/rooms.js
+msgid "Back"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "This watch has no compass, which Kestrel needs to tell where you point."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "The compass needs calibrating.\n\nTurn the watch slowly in a circle, as the Compass app asks, until the dots go green."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Compass calibrated."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Point at it…"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Sweep slowly across it…"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Sweep slowly across it…\n(compass not calibrated)"
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Too few compass readings: the compass isn't calibrated. Open the Compass app and follow its prompt, then try again."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "The compass was unsteady (±{spread}°). Sweep less widely, away from metal, and try again."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Saved in {room}: {heading}° ±{spread}, pitch {pitch}°."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Saved: {heading}° ±{spread}, pitch {pitch}°."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Only {gap}° from {device}: hard to tell apart from here. Paint again where they're further apart."
+msgstr ""
+
+#: watch/page/paint.js
+msgid "Spot {n} of {max}. Painting from another place you use it improves aim."
+msgstr ""
+
+#: watch/page/paint.js watch/page/pair.js watch/page/rooms.js
+msgid "Done"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Pair"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Looking for Home Assistant at {address}…"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Looking for Home Assistant on your network…"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Found:"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Choose your Home Assistant:"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Search again"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Type address"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Phone not reachable. Is the Zepp app open and connected?"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "No Home Assistant with Kestrel found. Is the phone on the home Wi-Fi, and the integration added in HA? Or type its address."
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Try again"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "HA address"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "IP, and :port if unusual"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Del"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Asking {home} for a code…"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Home Assistant did not answer"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Enter the code"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "shown in Home Assistant"
+msgstr ""
+
+#: watch/page/pair.js watch/page/point.js
+msgid "Failed"
+msgstr ""
+
+#: watch/page/pair.js custom_components/kestrel/http.py
+msgid "Wrong code"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Paired"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Use an earlier setup?\n(devices painted)"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Removed: {watch}"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Start fresh"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Taking over {watch}…"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Paired, but the setup wasn't taken over: {error}."
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Continue"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Connected to {home}. Getting your devices…"
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Connected to {home}. {n} devices ready to paint."
+msgstr ""
+
+#: watch/page/pair.js
+msgid "Connected to {home}. Sync devices from the home screen."
+msgstr ""
+
+#: watch/page/point.js
+msgid "Press to trigger"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Press or flick to trigger"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Press or snap to trigger"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Press or tap to trigger"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Locked: press"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Locked: press or flick"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Locked: press or snap"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Locked: press or tap"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Calibrate your flick: More → Gesture"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Calibrate your snap: More → Gesture"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Calibrate your tap: More → Gesture"
+msgstr ""
+
+#: watch/page/point.js
+msgid "on"
+msgstr ""
+
+#: watch/page/point.js
+msgid "off"
+msgstr ""
+
+#: watch/page/point.js
+msgid "open"
+msgstr ""
+
+#: watch/page/point.js
+msgid "closed"
+msgstr ""
+
+#: watch/page/point.js
+msgid "opening"
+msgstr ""
+
+#: watch/page/point.js
+msgid "closing"
+msgstr ""
+
+#: watch/page/point.js
+msgid "locked"
+msgstr ""
+
+#: watch/page/point.js
+msgid "unlocked"
+msgstr ""
+
+#: watch/page/point.js
+msgid "locking"
+msgstr ""
+
+#: watch/page/point.js
+msgid "unlocking"
+msgstr ""
+
+#: watch/page/point.js
+msgid "jammed"
+msgstr ""
+
+#: watch/page/point.js
+msgid "playing"
+msgstr ""
+
+#: watch/page/point.js
+msgid "paused"
+msgstr ""
+
+#: watch/page/point.js
+msgid "idle"
+msgstr ""
+
+#: watch/page/point.js
+msgid "standby"
+msgstr ""
+
+#: watch/page/point.js
+msgid "unavailable"
+msgstr ""
+
+#: watch/page/point.js
+msgid "unknown"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Aim away to repeat"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Hold to trigger"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Hold your arm out, still"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Aiming…"
+msgstr ""
+
+#: watch/page/point.js
+msgid "twist: volume"
+msgstr ""
+
+#: watch/page/point.js
+msgid "twist to dim"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Nothing painted yet. Go back and choose Paint a device."
+msgstr ""
+
+#: watch/page/point.js
+msgid "Hold… {n}"
+msgstr ""
+
+#: watch/page/point.js
+msgid "This watch has no compass"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Compass: turn the watch in a circle"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Locks need a press"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Twist: thumb up louder"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Twist: thumb up brighter"
+msgstr ""
+
+#: watch/page/point.js
+msgid "{change} volume"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Point at a painted device first"
+msgstr ""
+
+#: watch/page/point.js
+msgid "{change}: sending…"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Sending…"
+msgstr ""
+
+#: watch/page/point.js
+msgid "sent"
+msgstr ""
+
+#: watch/page/point.js
+msgid "done"
+msgstr ""
+
+#: watch/page/point.js
+msgid "volume {n}% (limit)"
+msgstr ""
+
+#: watch/page/point.js
+msgid "volume {n}%"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Not it? {device}"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Confirm?"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Cancel"
+msgstr ""
+
+#: watch/page/point.js
+msgid "Confirm"
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Rooms come from a Home Assistant sensor (set in the integration's options), so no calibration is needed here."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Where am I?"
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "No areas yet. Create areas in Home Assistant, then Sync."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Where?"
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "calibrated"
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Walk slowly around {room} while the watch listens ({n} scans of {seconds} s), including the places you'd point from."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Scan {i} of {n}: keep walking…\n{heard} heard"
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Bluetooth was busy. Try again in a few seconds."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Steady Bluetooth devices heard: {n}, not enough to recognise {room}. Rooms with smart speakers or TVs work best."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "{room} calibrated: {n} steady devices."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "It sounds a lot like {room} to Bluetooth, so the watch often can't tell them apart. Aim does the work there."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Now paint devices from here, so the watch knows they're in this room."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Listening…"
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "You're in {room}."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "No rooms calibrated yet."
+msgstr ""
+
+#: watch/page/rooms.js
+msgid "Not sure which room."
+msgstr ""
+
+#: watch/page/texts.js
+msgid "Home Assistant not reachable (Kestrel works on your home network or a VPN)"
+msgstr ""
+
+#: watch/page/texts.js
+msgid "flick"
+msgstr ""
+
+#: watch/page/texts.js
+msgid "snap"
+msgstr ""
+
+#: watch/page/texts.js
+msgid "tap"
+msgstr ""
+
+#: watch/page/ui.js
+msgid "The Zepp app is running an older Kestrel phone part, too old for this version of the watch app."
+msgstr ""
+
+#: watch/page/ui.js
+msgid "Request too large for the phone"
+msgstr ""
+
+#: watch/page/ui.js
+msgid "No reply"
+msgstr ""
+
+#: watch/lib/areas.js
+msgid "All devices"
+msgstr ""
+
+#: watch/lib/areas.js
+msgid "No area"
+msgstr ""
+
+#: watch/lib/areas.js
+msgid "Scenes & more"
+msgstr ""
+
+#: watch/lib/gesture.js
+msgid "too few gestures"
+msgstr ""
+
+#: watch/lib/gesture.js
+msgid "the gesture is too close to ordinary movement"
+msgstr ""
+
+#: watch/lib/ha-client.js
+msgid "Not paired with Home Assistant"
+msgstr ""
+
+#: watch/lib/ha-client.js
+msgid "This watch was removed in Home Assistant: pair again"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Kestrel only works on your home network"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Kestrel is not set up in Home Assistant"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Unknown watch: pair it again"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Too many pairing requests: wait a few minutes"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Bad request"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "This pairing has expired: start again"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "No such setup"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Too fast: one twist a second"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "It doesn't report its volume"
+msgstr ""
+
+#: custom_components/kestrel/http.py
+msgid "Too large"
+msgstr ""

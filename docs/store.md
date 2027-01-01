@@ -11,7 +11,7 @@ What's in place, what's left, and where the store-facing text is. Zepp's own gui
   2. on the emulator: `zepp-devkit emu install watch-store`, open it (`apps`, then the newest Kestrel), and save 480×480 shots as `watch/docs/store/raw/1-home.png`, `2-point.png` (Point → tap to trigger), `3-paint.png` (Paint a device → Living room) and `4-more.png`;
   3. `python3 tools/store/assets.py` writes the store images and the README's picture.
 - **Privacy statement:** `PRIVACY.md`. Kestrel sends nothing to the developer or any third party; it talks only to the user's own Home Assistant.
-- **Languages:** English only, like the watch app (`app.json` has `en-US`): Zepp's [review rules](https://github.com/zepp-health/zeppos-docs/blob/main/docs/distribute/review-guidelines.md) want a listed language's texts, screenshots and app name to match it. Simplified and Traditional Chinese texts are kept in `listing.md` for when the app is translated.
+- **Languages:** English only, like the watch app (`app.json` has `en-US`): Zepp's [review rules](https://github.com/zepp-health/zeppos-docs/blob/main/docs/distribute/review-guidelines.md) want a listed language's texts, screenshots and app name to match it. Simplified and Traditional Chinese texts are kept in `listing.md` for when the app is translated. A language someone contributes ([translating.md](translating.md)) works in the app at once, and is listed in the store only when it's complete.
 - **Plain HTTP:** the same rules ask for HTTPS. Kestrel usually talks plain HTTP to Home Assistant inside the home, as Home Assistant does by default, so the description says so, and `listing.md` has the explanation in case the review asks.
 
 ## Left to do at the first release

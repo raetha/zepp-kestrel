@@ -26,7 +26,7 @@ Detailed diagnostics now record what's needed to decide these (`docs/design.md` 
 ## Home Assistant side
 
 - **Tailscale as home.** Kestrel accepts Home Assistant's own idea of a local address (loopback, private and link-local), and IPv6 addresses in the networks Home Assistant is on (`home.py`). A phone on Tailscale with a 100.64.0.0/10 address is refused. That range is also what some internet providers use between customers, so it should be a choice in Configure, off by default.
-- **Translations.** The watch app and the integration are English only. The integration's forms, entities and errors already go through Home Assistant's translations; a few texts are built in code (spot counts and "removed" in Configure's lists, the paint map's titles, the pairing notification, and the messages the watch shows from Home Assistant). The watch app has its texts in the pages: Zepp OS has a translation system (`getText`), and each language needs checking on the round screen.
+- **More languages.** Everything can be translated, and only English exists ([translating.md](translating.md)). Languages come from people who speak them. Plural forms aren't supported (Zepp's `.po` files have none), so texts are worded to fit any number.
 
 ## More watches
 

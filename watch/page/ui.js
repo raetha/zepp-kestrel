@@ -145,7 +145,7 @@ export function setTextColor(w, color) {
 // iPhone Zepp app keeps the first copy it installed through later installs (a Zepp bug:
 // docs/development.md). A copy too old to know a request answers "unknown method": say
 // that instead of treating it as "not paired".
-export const PHONE_MISMATCH = 'The Zepp app is running an older Kestrel phone part, too old for this version of the watch app.'
+export const PHONE_MISMATCH = /* t */ 'The Zepp app is running an older Kestrel phone part, too old for this version of the watch app.'
 export function phoneMismatch(r) {
   return !!(r && r.error && (/unknown method/.test(String(r.error)) || r.error === PHONE_MISMATCH))
 }
@@ -181,10 +181,10 @@ export function ask(page, method, params, timeout = 6000) {
   const api = new HaApi(async (path, opts = {}) => {
     const req = { path, method: opts.method || 'GET', body: opts.body }
     // the phone side refuses anything else; say so without the Bluetooth round trip
-    if (!relayable(req.path, req.method, req.body)) throw Object.assign(new Error('Request too large for the phone'), { replied: true })
+    if (!relayable(req.path, req.method, req.body)) throw Object.assign(new Error(/* t */ 'Request too large for the phone'), { replied: true })
     const r = await askPhone(page, METHOD.RELAY, req, timeout)
     if (r && r.relayed) return r.body
-    const error = phoneMismatch(r) ? PHONE_MISMATCH : (r && r.error) || 'No reply'
+    const error = phoneMismatch(r) ? PHONE_MISMATCH : (r && r.error) || /* t */ 'No reply'
     throw Object.assign(new Error(error), { replied: true })
   })
   return api[fn](params || {}).catch((e) => {

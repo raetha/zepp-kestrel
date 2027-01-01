@@ -6,6 +6,7 @@ from pytest_homeassistant.common import async_mock_service
 
 from custom_components.kestrel.const import TOKEN_HEADER
 from custom_components.kestrel.paintmap import render
+from custom_components.kestrel.texts import async_texts
 from custom_components.kestrel.watchdata import clean_paints, clean_settings, settings_of
 
 from .common import entity_of, pair
@@ -161,8 +162,8 @@ async def test_paint_map_draws_each_room(hass, setup_entry, hass_client):
     assert hass.states.get(entity_id).state == shown
 
 
-def test_empty_paint_map():
-    assert "Nothing painted yet" in render({}, {}, str)
+async def test_empty_paint_map(hass, setup_entry):
+    assert "Nothing painted yet" in render({}, {}, str, await async_texts(hass))
 
 
 async def test_actions_must_fit_the_target(hass, setup_entry, hass_client_no_auth):

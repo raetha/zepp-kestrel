@@ -10,6 +10,7 @@ import { fit } from '../lib/label.js'
 import { Circling } from '../lib/circling.js'
 import { startAim } from './aim.js'
 import { targets, paints, setPaint, areas, rooms, settings } from './store.js'
+import { t, areaName } from './texts.js'
 import { METHOD } from '../lib/protocol.js'
 import { targetsInArea, areaChoices, ALL, ACTION_DOMAINS } from '../lib/areas.js'
 import { syncSoon } from './sync.js'
@@ -41,7 +42,7 @@ Page(
 
       build() {
         this.bg = rect({ color: BG.idle }) // first, so it stays behind everything
-        this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: 'Paint' })
+        this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: t('Paint') })
         this.msgW = text({ x: 56, y: 80, w: 368, h: 240, value: '' })
         this.unkeys = listenKeys(() => this.onSelect && this.onSelect())
         this.findRoom()
@@ -61,8 +62,8 @@ Page(
           this.area = ALL
           return this.list()
         }
-        setText(this.msgW, 'Finding your room…')
-        const r = await detectRoom((m, p, t) => ask(this, m, p, t)).catch(() => null)
+        setText(this.msgW, t('Finding your room…'))
+        const r = await detectRoom((m, p, ms) => ask(this, m, p, ms)).catch(() => null)
         if (!this.alive) return
         if (r && r.room) {
           const known = areas().find((a) => a.id === r.room.id)
@@ -80,7 +81,7 @@ Page(
         const choices = areaChoices(targets(), areas())
         const pages = Math.ceil(choices.length / PER_PAGE)
         this.areaPage = Math.min(this.areaPage || 0, pages - 1)
-        setText(this.titleW, pages > 1 ? `Room? ${this.areaPage + 1}/${pages}` : 'Which room?')
+        setText(this.titleW, pages > 1 ? `${t('Room?')} ${this.areaPage + 1}/${pages}` : t('Which room?'))
         setText(this.msgW, '')
         choices.slice(this.areaPage * PER_PAGE, (this.areaPage + 1) * PER_PAGE).forEach((c, i) => {
           this.add(
@@ -90,7 +91,7 @@ Page(
               y: 80 + i * 62,
               h: 56,
               size: SIZE.body,
-              label: `${fit(c.name, 15)} (${c.count})`,
+              label: `${fit(areaName(c), 15)} (${c.count})`,
               onClick: () => {
                 this.area = { id: c.id, name: c.name }
                 // a picked room counts as where you stand if the watch can recognise it later
@@ -119,18 +120,18 @@ Page(
         this.onSelect = null
         const all = targetsInArea(targets(), this.area)
         if (!targets().length) {
-          setText(this.titleW, 'Paint')
-          setText(this.msgW, 'No devices yet. Go back and choose Sync.')
+          setText(this.titleW, t('Paint'))
+          setText(this.msgW, t('No devices yet. Go back and choose Sync.'))
           return
         }
         const pages = Math.max(1, Math.ceil(all.length / PER_PAGE))
         this.page = Math.min(this.page, pages - 1)
         const p = paints()
-        const name = this.area && this.area.id !== ALL.id ? fit(this.area.name, pages > 1 ? 12 : 14) : 'Paint'
+        const name = this.area && this.area.id !== ALL.id ? fit(areaName(this.area), pages > 1 ? 12 : 14) : t('Paint')
         setText(this.titleW, pages > 1 ? `${name} ${this.page + 1}/${pages}` : name)
-        setText(this.msgW, all.length ? '' : 'No devices in this room.')
-        all.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE).forEach((t, i) => {
-          const done = p[t.id] && p[t.id].length
+        setText(this.msgW, all.length ? '' : t('No devices in this room.'))
+        all.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE).forEach((target, i) => {
+          const done = p[target.id] && p[target.id].length
           this.add(
             button({
               x: 70,
@@ -138,8 +139,8 @@ Page(
               y: 80 + i * 62,
               h: 56,
               size: SIZE.body,
-              label: `${done ? '● ' : ''}${fit(t.name, 19)}`,
-              onClick: () => this.ready(t),
+              label: `${done ? '● ' : ''}${fit(target.name, 19)}`,
+              onClick: () => this.ready(target),
             }),
           )
         })
@@ -147,8 +148,8 @@ Page(
           this.add(button({ x: 70, w: 92, y: 336, h: 54, size: 32, label: '‹', onClick: () => this.turn(-1, pages) }))
           this.add(button({ x: 318, w: 92, y: 336, h: 54, size: 32, label: '›', onClick: () => this.turn(1, pages) }))
         }
-        if (areas().length) this.add(button({ x: 168, w: 144, y: 336, h: 54, size: SIZE.small, label: 'Room', onClick: () => this.pickArea() }))
-        this.add(text({ y: 398, h: 32, size: SIZE.small, color: COLOR.quiet, value: '● painted' }))
+        if (areas().length) this.add(button({ x: 168, w: 144, y: 336, h: 54, size: SIZE.small, label: t('Room'), onClick: () => this.pickArea() }))
+        this.add(text({ y: 398, h: 32, size: SIZE.small, color: COLOR.quiet, value: `● ${t('painted')}` }))
       },
 
       turn(d, pages) {
@@ -157,22 +158,22 @@ Page(
       },
 
       // ------------------------------------------------------------ paint it
-      ready(t) {
+      ready(target) {
         clear(this.widgets)
         setColor(this.bg, BG.idle)
-        this.target = t
-        const spots = paintedSpots(paints()[t.id]).length
-        setText(this.titleW, fit(t.name, 16))
+        this.target = target
+        const spots = paintedSpots(paints()[target.id]).length
+        setText(this.titleW, fit(target.name, 16))
         setText(
           this.msgW,
-          (ACTION_DOMAINS.includes(t.id.split('.')[0])
-            ? `Pick a spot to point at for it (the sofa, a picture, a corner). Press Start, then sweep slowly across that spot for 15 s.`
-            : `Stand where you'd use it and point at it. Press Start, then sweep slowly across it for 15 s.`) +
-            (spots ? `\n\nPainted from ${spots} spot${spots > 1 ? 's' : ''}.` : ''),
+          (ACTION_DOMAINS.includes(target.id.split('.')[0])
+            ? t('Pick a spot to point at for it (the sofa, a picture, a corner). Press Start, then sweep slowly across that spot for 15 s.')
+            : t("Stand where you'd use it and point at it. Press Start, then sweep slowly across it for 15 s.")) +
+            (spots ? `\n\n${t('Spots painted so far: {n}.', { n: spots })}` : ''),
         )
         this.onSelect = () => this.paint()
-        this.add(button({ x: 110, w: 260, y: 326, h: 58, label: 'Start', primary: true, onClick: () => this.paint() }))
-        this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
+        this.add(button({ x: 110, w: 260, y: 326, h: 58, label: t('Start'), primary: true, onClick: () => this.paint() }))
+        this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Back'), onClick: () => this.list() }))
       },
 
       async paint() {
@@ -208,7 +209,7 @@ Page(
         // which room this is painted from: known from the list, or a short scan now
         this.room = this.here || null
         if (!this.room) {
-          detectRoom((m, p, t) => ask(this, m, p, t))
+          detectRoom((m, p, ms) => ask(this, m, p, ms))
             .then((r) => {
               this.room = r.room
               roomCheck = { source: r.source, room: r.room ? r.room.id : null, ranked: r.ranked, scan: r.scan || null }
@@ -221,13 +222,13 @@ Page(
         await sleep(500)
         if (!this.alive) return
         if (noCompass) {
-          setText(this.msgW, 'This watch has no compass, which Kestrel needs to tell where you point.')
+          setText(this.msgW, t('This watch has no compass, which Kestrel needs to tell where you point.'))
           this.aim.stop()
           this.aim = null
           resetDropWristScreenOff()
           this.awake = false
           this.painting = false
-          this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
+          this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Back'), onClick: () => this.list() }))
           return
         }
         if (!calibrated) {
@@ -236,7 +237,7 @@ Page(
           this.ring = tickRing()
           for (const d of this.ring.dots) this.add(d)
           this.circling = new Circling({ ticks: this.ring.dots.length })
-          setText(this.msgW, 'The compass needs calibrating.\n\nTurn the watch slowly in a circle, as the Compass app asks, until the dots go green.')
+          setText(this.msgW, t('The compass needs calibrating.\n\nTurn the watch slowly in a circle, as the Compass app asks, until the dots go green.'))
           const until = Date.now() + CALIBRATE_MS
           while (!calibrated && Date.now() < until) {
             await sleep(250)
@@ -245,7 +246,7 @@ Page(
           this.circling = null
           if (calibrated) {
             this.ring.all(TICK.done)
-            setText(this.msgW, 'Compass calibrated.')
+            setText(this.msgW, t('Compass calibrated.'))
             haptics.done()
             await sleep(900)
             if (!this.alive) return
@@ -254,7 +255,7 @@ Page(
         }
         this.bigW = this.add(text({ y: 170, h: 150, size: 120, value: '' })) // the countdown, readable at arm's length
         for (let s = 3; s > 0; s--) {
-          setText(this.msgW, 'Point at it…')
+          setText(this.msgW, t('Point at it…'))
           setText(this.bigW, String(s))
           await sleep(800)
           if (!this.alive) return
@@ -265,7 +266,7 @@ Page(
         const end = Date.now() + PAINT_MS
         while (Date.now() < end) {
           const left = Math.ceil((end - Date.now()) / 1000)
-          setText(this.msgW, calibrated ? 'Sweep slowly across it…' : 'Sweep slowly across it…\n(compass not calibrated)')
+          setText(this.msgW, calibrated ? t('Sweep slowly across it…') : t('Sweep slowly across it…\n(compass not calibrated)'))
           setText(this.bigW, `${left}`)
           await sleep(250)
           if (!this.alive) return
@@ -307,7 +308,7 @@ Page(
       },
 
       saved(spot) {
-        const t = this.target
+        const target = this.target
         const problem = spotProblem(spot)
         if (problem) {
           haptics.failed()
@@ -315,27 +316,28 @@ Page(
           setText(
             this.msgW,
             problem === 'few'
-              ? 'Too few compass readings: the compass isn\'t calibrated. Open the Compass app and follow its prompt, then try again.'
-              : `The compass was unsteady (±${Math.round(spot.headingSpread)}°). Sweep less widely, away from metal, and try again.`,
+              ? t("Too few compass readings: the compass isn't calibrated. Open the Compass app and follow its prompt, then try again.")
+              : t('The compass was unsteady (±{spread}°). Sweep less widely, away from metal, and try again.', { spread: Math.round(spot.headingSpread) }),
           )
         } else {
-          const spots = addSpot(paints()[t.id], spot)
-          setPaint(t.id, spots)
-          syncSoon((m, p, tm) => ask(this, m, p, tm), 'paints')
+          const spots = addSpot(paints()[target.id], spot)
+          setPaint(target.id, spots)
+          syncSoon((m, p, ms) => ask(this, m, p, ms), 'paints')
           const n = paintedSpots(spots).length
-          const crowd = crowdedBy(paints(), t.id, spot)
+          const crowd = crowdedBy(paints(), target.id, spot)
           const near = crowd && (targets().find((x) => x.id === crowd.id) || { name: crowd.id })
           setColor(this.bg, crowd ? BG.crowded : BG.saved)
-          setText(
-            this.msgW,
-            `Saved${this.room ? ` in ${this.room.name}` : ''}: ${Math.round(spot.heading)}° ±${Math.round(spot.headingSpread)}, pitch ${Math.round(spot.pitch)}°.\n` +
-              (crowd
-                ? `\nOnly ${crowd.headingGap}° from ${fit(near.name, 20)}: hard to tell apart from here. Paint again where they're further apart.`
-                : `\nSpot ${n} of ${MAX_SPOTS}. Painting from another place you use it improves aim.`),
-          )
+          const where = { heading: Math.round(spot.heading), spread: Math.round(spot.headingSpread), pitch: Math.round(spot.pitch) }
+          const saved = this.room
+            ? t('Saved in {room}: {heading}° ±{spread}, pitch {pitch}°.', { room: this.room.name, ...where })
+            : t('Saved: {heading}° ±{spread}, pitch {pitch}°.', where)
+          const next = crowd
+            ? t("Only {gap}° from {device}: hard to tell apart from here. Paint again where they're further apart.", { gap: crowd.headingGap, device: fit(near.name, 20) })
+            : t('Spot {n} of {max}. Painting from another place you use it improves aim.', { n, max: MAX_SPOTS })
+          setText(this.msgW, `${saved}\n\n${next}`)
         }
-        this.add(button({ x: 84, w: 148, y: 340, h: 58, label: 'Again', onClick: () => this.ready(t) }))
-        this.add(button({ x: 248, w: 148, y: 340, h: 58, label: 'Done', primary: true, onClick: () => this.list() }))
+        this.add(button({ x: 84, w: 148, y: 340, h: 58, label: t('Again'), onClick: () => this.ready(target) }))
+        this.add(button({ x: 248, w: 148, y: 340, h: 58, label: t('Done'), primary: true, onClick: () => this.list() }))
       },
 
       onDestroy() {

@@ -307,5 +307,20 @@
         }
       }
     }
+  },
+  "common": {
+    "watch_label": "{watch} ({painted} painted, paired {date})",
+    "paint_label": "{device} (spots: {spots})",
+    "setup_label": "{watch}: {painted} painted, {rooms} rooms",
+    "setup_label_removed": "{watch}: {painted} painted, {rooms} rooms (removed)",
+    "room_label": "{room} (devices heard: {devices})",
+    "paint_map_empty": "Nothing painted yet",
+    "paint_map_any_room": "Any room",
+    "paint_map_north": "N",
+    "paint_map_east": "E",
+    "paint_map_south": "S",
+    "paint_map_west": "W",
+    "pairing_title": "Kestrel pairing code",
+    "pairing_message": "The watch **{watch}** wants to pair with Kestrel.\n\nEnter this code on the watch: **{code}**\n\nThe code works for {minutes} minutes. If you didn't start this, ignore it."
   }
 }

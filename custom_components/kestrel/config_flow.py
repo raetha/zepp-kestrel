@@ -32,6 +32,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import DOMAIN, NAME, SUPPORTED_DOMAINS
+from .texts import async_option_text, async_texts
 from .watchdata import (
     DWELL_SECONDS,
     GESTURE_KINDS,
@@ -145,7 +146,8 @@ class KestrelOptionsFlow(OptionsFlow):
         if user_input is not None:
             self.watch_id = user_input["watch"]
             return await self.async_step_watch()
-        options = [(wid, self._watches.label(wid)) for wid in watches]
+        text = await async_texts(self.hass)
+        options = [(wid, self._watches.label(wid, text)) for wid in watches]
         return self.async_show_form(step_id="pick_watch", data_schema=_schema({vol.Required("watch"): _select(options)}))
 
     async def async_step_watch(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -175,11 +177,12 @@ class KestrelOptionsFlow(OptionsFlow):
             await self._watches.async_remove_paint(self.watch_id, self.paint, last_only=action == "remove_last")
             return self._done()
 
+        text = await async_texts(self.hass)
+
         def label(entity_id: str) -> str:
             state = self.hass.states.get(entity_id)
             name = state.name if state else entity_id
-            n = len(paints[entity_id])
-            return f"{name} ({n} spot{'s' if n != 1 else ''})"
+            return text("paint_label", device=name, spots=len(paints[entity_id]))
 
         schema = _schema(
             {
@@ -209,9 +212,11 @@ class KestrelOptionsFlow(OptionsFlow):
             await self._watches.async_take_over(self.watch_id, user_input["source"], any_time=True)
             return self._done()
 
+        text = await async_texts(self.hass)
+
         def label(s: dict[str, Any]) -> str:
-            what = f"{s['name']}: {s['paints']} painted, {s['rooms']} rooms"
-            return f"{what} (removed)" if s["removed"] else what
+            key = "setup_label_removed" if s["removed"] else "setup_label"
+            return text(key, watch=s["name"], painted=s["paints"], rooms=s["rooms"])
 
         return self.async_show_form(
             step_id="take_over",
@@ -229,7 +234,8 @@ class KestrelOptionsFlow(OptionsFlow):
         if user_input is not None:
             await self._watches.async_remove_room(self.watch_id, user_input["room"])
             return self._done()
-        options = [(area_id, f"{r['name']} ({len(r['fingerprint'])} devices heard)") for area_id, r in rooms.items()]
+        text = await async_texts(self.hass)
+        options = [(area_id, text("room_label", room=r["name"], devices=len(r["fingerprint"]))) for area_id, r in rooms.items()]
         return self.async_show_form(step_id="rooms", data_schema=_schema({vol.Required("room"): _select(options)}))
 
     # ------------------------------------------------------------ settings
@@ -303,5 +309,5 @@ class KestrelOptionsFlow(OptionsFlow):
             step_id="settings",
             data_schema=_schema(fields),
             errors=errors,
-            description_placeholders={"kind": g["kind"]},
+            description_placeholders={"kind": await async_option_text(self.hass, "gesture_kind", g["kind"])},
         )

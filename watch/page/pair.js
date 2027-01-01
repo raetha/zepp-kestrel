@@ -7,6 +7,7 @@ import { replace } from '@zos/router'
 import { getDeviceInfo } from '@zos/device'
 import { text, setText, button, clear, ask, phoneMismatch, PHONE_MISMATCH, COLOR, SIZE } from './ui.js'
 import { fit } from '../lib/label.js'
+import { t, message } from './texts.js'
 import { METHOD } from '../lib/protocol.js'
 import { saveTargets } from './store.js'
 import * as haptics from './haptics.js'
@@ -52,7 +53,7 @@ Page(
       },
 
       build() {
-        this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: 'Pair' })
+        this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: t('Pair') })
         this.msgW = text({ x: 56, y: 80, w: 368, h: 210, value: '' })
         this.discover()
       },
@@ -65,8 +66,8 @@ Page(
       // ------------------------------------------------------------ step 1: find HA
       discover(address) {
         clear(this.widgets)
-        setText(this.titleW, 'Pair')
-        setText(this.msgW, address ? `Looking for Home Assistant at ${address}…` : 'Looking for Home Assistant on your network…')
+        setText(this.titleW, t('Pair'))
+        setText(this.msgW, address ? t('Looking for Home Assistant at {address}…', { address }) : t('Looking for Home Assistant on your network…'))
         this.request(METHOD.DISCOVER, address ? { address } : undefined)
           .then((r) => {
             const found = (r && r.found) || []
@@ -74,34 +75,36 @@ Page(
             if (r && r.error) return this.nothing(r.error)
             if (!found.length) return this.nothing()
             clear(this.widgets)
-            setText(this.msgW, found.length === 1 ? 'Found:' : 'Choose your Home Assistant:')
+            setText(this.msgW, found.length === 1 ? t('Found:') : t('Choose your Home Assistant:'))
             found.slice(0, 3).forEach((ha, i) =>
               this.add(button({ x: 90, w: 300, y: 150 + i * 70, h: 58, label: fit(ha.haName, 20), primary: true, onClick: () => this.start(ha) })),
             )
-            this.add(button({ x: 64, w: 172, y: 366, h: 54, size: SIZE.small, label: 'Search again', onClick: () => this.discover() }))
-            this.add(button({ x: 244, w: 172, y: 366, h: 54, size: SIZE.small, label: 'Type address', onClick: () => this.addressPad() }))
+            this.add(button({ x: 64, w: 172, y: 366, h: 54, size: SIZE.small, label: t('Search again'), onClick: () => this.discover() }))
+            this.add(button({ x: 244, w: 172, y: 366, h: 54, size: SIZE.small, label: t('Type address'), onClick: () => this.addressPad() }))
           })
-          .catch(() => this.nothing('Phone not reachable. Is the Zepp app open and connected?'))
+          .catch(() => this.nothing(t('Phone not reachable. Is the Zepp app open and connected?')))
       },
 
+      /** error: in English, or already translated. */
       nothing(error) {
         clear(this.widgets)
         setText(
           this.msgW,
-          error ||
-            'No Home Assistant with Kestrel found. Is the phone on the home Wi-Fi, and the integration added in HA? Or type its address.',
+          error
+            ? message(error)
+            : t('No Home Assistant with Kestrel found. Is the phone on the home Wi-Fi, and the integration added in HA? Or type its address.'),
         )
-        this.add(button({ x: 110, w: 260, y: 300, h: 58, label: 'Try again', primary: true, onClick: () => this.discover() }))
-        this.add(button({ x: 120, w: 240, y: 368, h: 54, size: SIZE.body, label: 'Type address', onClick: () => this.addressPad() }))
+        this.add(button({ x: 110, w: 260, y: 300, h: 58, label: t('Try again'), primary: true, onClick: () => this.discover() }))
+        this.add(button({ x: 120, w: 240, y: 368, h: 54, size: SIZE.body, label: t('Type address'), onClick: () => this.addressPad() }))
       },
 
       // ------------------------------------------------------------ typed address, e.g. 192.168.1.20:8123
       addressPad() {
         clear(this.widgets)
         this.address = this.address || ''
-        setText(this.titleW, 'HA address')
+        setText(this.titleW, t('HA address'))
         setText(this.msgW, '')
-        this.add(text({ y: 74, h: 30, size: SIZE.small, color: COLOR.quiet, value: 'IP, and :port if unusual' }))
+        this.add(text({ y: 74, h: 30, size: SIZE.small, color: COLOR.quiet, value: t('IP, and :port if unusual') }))
         this.addrW = this.add(text({ x: 50, y: 100, w: 380, h: 40, size: 28, value: this.address || '_' }))
         const keys = ['1', '2', '3', '.', '4', '5', '6', ':', '7', '8', '9', 'Del', '0', 'OK']
         keys.forEach((k, i) => {
@@ -115,7 +118,7 @@ Page(
               w: wide ? 164 : 78,
               h: 54,
               size: k.length > 1 ? SIZE.body : 30,
-              label: k,
+              label: k === 'Del' ? t('Del') : k,
               primary: wide,
               onClick: () => this.addrKey(k),
             }),
@@ -133,23 +136,23 @@ Page(
       // ------------------------------------------------------------ step 2: code
       start(ha) {
         clear(this.widgets)
-        setText(this.msgW, `Asking ${ha.haName} for a code…`)
+        setText(this.msgW, t('Asking {home} for a code…', { home: ha.haName }))
         this.request(METHOD.PAIR_START, { url: ha.url, watchName: watchName(), deviceId: deviceId() })
           .then((r) => {
-            if (!r || r.error || !r.pairingId) return this.nothing((r && r.error) || 'Home Assistant did not answer')
+            if (!r || r.error || !r.pairingId) return this.nothing((r && r.error) || t('Home Assistant did not answer'))
             this.ha = ha
             this.pairingId = r.pairingId
             this.keypad()
           })
-          .catch(() => this.nothing('Phone not reachable'))
+          .catch(() => this.nothing(t('Phone not reachable')))
       },
 
       keypad() {
         clear(this.widgets)
         this.code = ''
-        setText(this.titleW, 'Enter the code')
+        setText(this.titleW, t('Enter the code'))
         setText(this.msgW, '')
-        this.add(text({ y: 74, h: 30, size: SIZE.small, color: COLOR.quiet, value: 'shown in Home Assistant' }))
+        this.add(text({ y: 74, h: 30, size: SIZE.small, color: COLOR.quiet, value: t('shown in Home Assistant') }))
         this.codeW = this.add(text({ y: 98, h: 40, size: 34, value: this.codeText() }))
         const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Del', '0', 'OK']
         keys.forEach((k, i) => {
@@ -162,7 +165,7 @@ Page(
               w: 96,
               h: 60,
               size: 30,
-              label: k,
+              label: k === 'Del' ? t('Del') : k,
               primary: k === 'OK',
               onClick: () => this.key(k),
             }),
@@ -183,18 +186,18 @@ Page(
 
       confirm() {
         if (this.code.length !== 6) return
-        setText(this.codeW, 'Checking…')
+        setText(this.codeW, t('Checking…'))
         this.request(METHOD.PAIR_CONFIRM, { url: this.ha.url, pairingId: this.pairingId, code: this.code })
           .then((r) => {
             if (r && r.ok) return r.setups && r.setups.length ? this.offerSetups(r.haName, r.setups) : this.paired(r.haName)
             haptics.failed()
-            const err = (r && r.error) || 'Failed'
-            if (!/wrong code/i.test(err)) return this.nothing(`${err}.`) // expired, or Home Assistant can't be reached
+            const err = (r && r.error) || t('Failed')
+            if (!/wrong code/i.test(err)) return this.nothing(`${message(err)}.`) // expired, or Home Assistant can't be reached
             this.code = ''
-            setText(this.codeW, 'Wrong code')
+            setText(this.codeW, t('Wrong code'))
             setTimeout(() => this.codeW && setText(this.codeW, this.codeText()), 1200)
           })
-          .catch(() => setText(this.codeW, 'Phone not reachable'))
+          .catch(() => setText(this.codeW, t('Phone not reachable')))
       },
 
       // ------------------------------------------------------------ step 3: an earlier setup?
@@ -203,11 +206,11 @@ Page(
       offerSetups(haName, setups) {
         haptics.done()
         clear(this.widgets)
-        setText(this.titleW, 'Paired')
-        setText(this.msgW, 'Use an earlier setup?\n(devices painted)')
+        setText(this.titleW, t('Paired'))
+        setText(this.msgW, t('Use an earlier setup?\n(devices painted)'))
         setups.slice(0, 3).forEach((s, i) => {
           // a removed watch's setup is marked; the number is its painted devices
-          const name = s.removed ? `Removed: ${fit(s.name, 10)}` : fit(s.name, 16)
+          const name = s.removed ? t('Removed: {watch}', { watch: fit(s.name, 10) }) : fit(s.name, 16)
           this.add(
             button({
               x: 60,
@@ -221,40 +224,40 @@ Page(
             }),
           )
         })
-        this.add(button({ x: 120, w: 240, y: 160 + Math.min(3, setups.length) * 66, h: 54, size: SIZE.small, label: 'Start fresh', onClick: () => this.paired(haName, true) }))
+        this.add(button({ x: 120, w: 240, y: 160 + Math.min(3, setups.length) * 66, h: 54, size: SIZE.small, label: t('Start fresh'), onClick: () => this.paired(haName, true) }))
       },
 
       takeOver(haName, s) {
         clear(this.widgets)
-        setText(this.msgW, `Taking over ${s.name}…`)
+        setText(this.msgW, t('Taking over {watch}…', { watch: s.name }))
         this.request(METHOD.TAKE_OVER, { from: s.id })
           .then((r) => {
             if (r && r.ok) return this.paired(haName, true)
-            this.nothingAfterPairing(haName, (r && r.error) || 'Home Assistant did not answer')
+            this.nothingAfterPairing(haName, (r && r.error) || t('Home Assistant did not answer'))
           })
-          .catch(() => this.nothingAfterPairing(haName, 'Phone not reachable'))
+          .catch(() => this.nothingAfterPairing(haName, t('Phone not reachable')))
       },
 
       nothingAfterPairing(haName, error) {
         clear(this.widgets)
-        setText(this.msgW, `Paired, but the setup wasn't taken over: ${error}.`)
-        this.add(button({ x: 120, w: 240, y: 320, h: 56, label: 'Continue', primary: true, onClick: () => this.paired(haName) }))
+        setText(this.msgW, t("Paired, but the setup wasn't taken over: {error}.", { error: message(error) }))
+        this.add(button({ x: 120, w: 240, y: 320, h: 56, label: t('Continue'), primary: true, onClick: () => this.paired(haName) }))
       },
 
       // ------------------------------------------------------------ step 4: done
       paired(haName, tookOver = false) {
         if (!tookOver) haptics.done()
         clear(this.widgets)
-        setText(this.titleW, 'Paired')
-        setText(this.msgW, `Connected to ${haName}. Getting your devices…`)
+        setText(this.titleW, t('Paired'))
+        setText(this.msgW, t('Connected to {home}. Getting your devices…', { home: haName }))
         this.request(METHOD.SYNC, undefined)
           .then((r) => {
             if (r && r.targets) saveTargets(r.targets)
-            setText(this.msgW, `Connected to ${haName}. ${r && r.targets ? r.targets.length : 0} devices ready to paint.`)
+            setText(this.msgW, t('Connected to {home}. {n} devices ready to paint.', { home: haName, n: r && r.targets ? r.targets.length : 0 }))
           })
-          .catch(() => setText(this.msgW, `Connected to ${haName}. Sync devices from the home screen.`))
+          .catch(() => setText(this.msgW, t('Connected to {home}. Sync devices from the home screen.', { home: haName })))
           .finally(() =>
-            this.add(button({ x: 120, w: 240, y: 320, h: 56, label: 'Done', primary: true, onClick: () => replace({ url: 'page/home' }) })),
+            this.add(button({ x: 120, w: 240, y: 320, h: 56, label: t('Done'), primary: true, onClick: () => replace({ url: 'page/home' }) })),
           )
       },
     }),
