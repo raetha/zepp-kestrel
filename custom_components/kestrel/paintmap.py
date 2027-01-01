@@ -15,6 +15,8 @@ from collections.abc import Callable
 from typing import Any
 from xml.sax.saxutils import escape
 
+from .texts import Text
+
 DIAL = 300  # px per dial, legend included below it
 RADIUS = 110
 PITCH_TOP = 90  # straight up: the centre
@@ -70,8 +72,9 @@ def render(
     paints: dict[str, list[dict[str, Any]]],
     room_names: dict[str, str],
     name_of: Callable[[str], str],
+    text: Text,
 ) -> str:
-    """SVG of all paints, one dial per room. name_of(entity_id) gives a device's name."""
+    """SVG of all paints, one dial per room. name_of(entity_id) gives a device's name; text: see texts.py."""
     by_room: dict[str | None, list[tuple[str, dict[str, Any]]]] = {}
     for entity_id, spots in paints.items():
         for spot in spots:
@@ -84,7 +87,7 @@ def render(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{DIAL}" height="80" viewBox="0 0 {DIAL} 80">'
             f'<rect width="100%" height="100%" fill="{PAPER}"/>'
             f'<text x="{DIAL / 2}" y="45" fill="{INK}" font-family="sans-serif" font-size="14" '
-            'text-anchor="middle">Nothing painted yet</text></svg>'
+            f'text-anchor="middle">{escape(text("paint_map_empty"))}</text></svg>'
         )
 
     legend_rows = max(len({e for e, _ in by_room[r]}) for r in rooms)
@@ -100,16 +103,16 @@ def render(
     for i, room in enumerate(rooms):
         ox, oy = (i % cols) * DIAL, (i // cols) * cell_h
         cx, cy = ox + DIAL / 2, oy + 30 + RADIUS + 14
-        title = room_names.get(room, room) if room else "Any room"
+        title = room_names.get(room, room) if room else text("paint_map_any_room")
         out.append(f'<text x="{cx}" y="{oy + 22}" fill="{INK}" font-size="16" text-anchor="middle">{escape(title)}</text>')
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{RADIUS}" fill="none" stroke="{FAINT}"/>')
         out.append(
             f'<circle cx="{cx}" cy="{cy}" r="{_radius(0):.1f}" fill="none" stroke="{FAINT}" stroke-dasharray="3 4"/>'
         )
-        for heading, label in ((0, "N"), (90, "E"), (180, "S"), (270, "W")):
+        for heading, label in ((0, "north"), (90, "east"), (180, "south"), (270, "west")):
             x, y = _point(cx, cy, heading, RADIUS + 10)
             out.append(
-                f'<text x="{x:.1f}" y="{y + 4:.1f}" fill="{FAINT}" font-size="11" text-anchor="middle">{label}</text>'
+                f'<text x="{x:.1f}" y="{y + 4:.1f}" fill="{FAINT}" font-size="11" text-anchor="middle">{escape(text(f"paint_map_{label}"))}</text>'
             )
         devices: list[str] = []
         for entity_id, spot in by_room[room]:

@@ -8,6 +8,7 @@ Thanks for helping with Kestrel. Bug reports, ideas and results from other watch
   - `npm test` passes, and for the integration `cd ha && ../.venv/bin/pytest -q` and `mypy --config-file ha/mypy.ini custom_components/kestrel` (Python 3.14).
   - Add a line under `## [Unreleased]` in `CHANGELOG.md` for people using Kestrel. Don't change versions or date a changelog section: that's the release step.
   - New logic for the watch goes in `watch/lib/` with a test. Nothing goes in the phone part (`watch/lib/side.js`) unless it can't be done anywhere else: on an iPhone it doesn't update.
+- **Translations:** Kestrel is in English, and other languages are welcome. [docs/translating.md](docs/translating.md) says how; no programming needed.
 - **Name and icon:** forks are welcome; please give them a different name and icon.
 
 Setup, the emulator, the changelog rules and how releases work are in [docs/development.md](docs/development.md).

@@ -14,6 +14,7 @@ import { syncSoon } from './sync.js'
 import { scanOnce, stopScan } from './scan.js'
 import { detectRoom } from './room.js'
 import { buildFingerprint, soundsLike } from '../lib/rooms.js'
+import { t } from './texts.js'
 import { METHOD } from '../lib/protocol.js'
 import * as haptics from './haptics.js'
 
@@ -34,7 +35,7 @@ Page(
 
       build() {
         this.unkeys = listenKeys()
-        this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: 'Rooms' })
+        this.titleW = text({ y: 32, h: 44, size: SIZE.title, value: t('Rooms') })
         this.msgW = text({ x: 56, y: 80, w: 368, h: 240, value: '' })
         this.list()
       },
@@ -48,18 +49,18 @@ Page(
         clear(this.widgets)
         const all = areas()
         if (settings().room.source === 'sensor') {
-          setText(this.msgW, 'Rooms come from a Home Assistant sensor (set in the integration\'s options), so no calibration is needed here.')
-          this.add(button({ x: 110, w: 260, y: 336, h: 58, label: 'Where am I?', primary: true, onClick: () => this.where() }))
+          setText(this.msgW, t("Rooms come from a Home Assistant sensor (set in the integration's options), so no calibration is needed here."))
+          this.add(button({ x: 110, w: 260, y: 336, h: 58, label: t('Where am I?'), primary: true, onClick: () => this.where() }))
           return
         }
         if (!all.length) {
-          setText(this.msgW, 'No areas yet. Create areas in Home Assistant, then Sync.')
+          setText(this.msgW, t('No areas yet. Create areas in Home Assistant, then Sync.'))
           return
         }
         const pages = Math.ceil(all.length / PER_PAGE)
         this.page = Math.min(this.page, pages - 1)
         const known = rooms()
-        setText(this.titleW, pages > 1 ? `Rooms ${this.page + 1}/${pages}` : 'Rooms')
+        setText(this.titleW, pages > 1 ? `${t('Rooms')} ${this.page + 1}/${pages}` : t('Rooms'))
         setText(this.msgW, '')
         all.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE).forEach((a, i) => {
           this.add(
@@ -78,8 +79,8 @@ Page(
           this.add(button({ x: 70, w: 92, y: 336, h: 54, size: 32, label: '‹', onClick: () => this.turn(-1, pages) }))
           this.add(button({ x: 318, w: 92, y: 336, h: 54, size: 32, label: '›', onClick: () => this.turn(1, pages) }))
         }
-        this.add(button({ x: 168, w: 144, y: 336, h: 54, size: SIZE.small, label: 'Where?', onClick: () => this.where() }))
-        this.add(text({ y: 398, h: 32, size: SIZE.small, color: COLOR.quiet, value: '● calibrated' }))
+        this.add(button({ x: 168, w: 144, y: 336, h: 54, size: SIZE.small, label: t('Where?'), onClick: () => this.where() }))
+        this.add(text({ y: 398, h: 32, size: SIZE.small, color: COLOR.quiet, value: `● ${t('calibrated')}` }))
       },
 
       turn(d, pages) {
@@ -90,9 +91,9 @@ Page(
       ready(area) {
         clear(this.widgets)
         setText(this.titleW, fit(area.name, 16))
-        setText(this.msgW, `Walk slowly around ${area.name} while the watch listens (${SCANS} scans of ${SCAN_MS / 1000} s), including the places you'd point from.`)
-        this.add(button({ x: 110, w: 260, y: 326, h: 58, label: 'Start', primary: true, onClick: () => this.calibrate(area) }))
-        this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
+        setText(this.msgW, t("Walk slowly around {room} while the watch listens ({n} scans of {seconds} s), including the places you'd point from.", { room: area.name, n: SCANS, seconds: SCAN_MS / 1000 }))
+        this.add(button({ x: 110, w: 260, y: 326, h: 58, label: t('Start'), primary: true, onClick: () => this.calibrate(area) }))
+        this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Back'), onClick: () => this.list() }))
       },
 
       keepAwake(on) {
@@ -115,11 +116,11 @@ Page(
           for (let i = 0; i < SCANS; i++) {
             if (!this.alive) return
             if (i === 0) haptics.sent() // one to start, one when done: not one per scan
-            const scan = await scanOnce(SCAN_MS, (n) => this.alive && setText(this.msgW, `Scan ${i + 1} of ${SCANS}: keep walking…\n${n} heard`))
+            const scan = await scanOnce(SCAN_MS, (n) => this.alive && setText(this.msgW, t('Scan {i} of {n}: keep walking…\n{heard} heard', { i: i + 1, n: SCANS, heard: n })))
             if (!this.alive) return
             if (!scan) {
-              setText(this.msgW, 'Bluetooth was busy. Try again in a few seconds.')
-              this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
+              setText(this.msgW, t('Bluetooth was busy. Try again in a few seconds.'))
+              this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Back'), onClick: () => this.list() }))
               return
             }
             scans.push(scan.map((d) => ({ mac: d.mac, rssi: d.rssi })))
@@ -128,23 +129,25 @@ Page(
           const fingerprint = buildFingerprint(scans)
           const n = Object.keys(fingerprint).length
           if (n < 3) {
-            setText(this.msgW, `Only ${n} steady Bluetooth device${n === 1 ? '' : 's'} heard: not enough to recognise ${area.name}. Rooms with smart speakers or TVs work best.`)
+            setText(this.msgW, t('Steady Bluetooth devices heard: {n}, not enough to recognise {room}. Rooms with smart speakers or TVs work best.', { n, room: area.name }))
           } else {
             setRoom(area.id, { name: area.name, fingerprint, scans: SCANS, at: Date.now() })
-            syncSoon((m, p, t) => ask(this, m, p, t), 'rooms')
+            syncSoon((m, p, ms) => ask(this, m, p, ms), 'rooms')
             const alike = soundsLike(rooms(), area.id)
             setText(
               this.msgW,
-              alike
-                ? `${area.name} calibrated: ${n} steady devices.\n\nIt sounds a lot like ${fit(alike.name, 18)} to Bluetooth, so the watch often can't tell them apart. Aim does the work there.`
-                : `${area.name} calibrated: ${n} steady devices.\n\nNow paint devices from here, so the watch knows they're in this room.`,
+              `${t('{room} calibrated: {n} steady devices.', { room: area.name, n })}\n\n${
+                alike
+                  ? t("It sounds a lot like {room} to Bluetooth, so the watch often can't tell them apart. Aim does the work there.", { room: fit(alike.name, 18) })
+                  : t("Now paint devices from here, so the watch knows they're in this room.")
+              }`,
             )
           }
           // the raw scans only with detailed diagnostics (they hold neighbours' Bluetooth addresses)
           if (settings().diagnostics.detailed) {
             ask(this, METHOD.PROBE_LOG, { test: 'room', at: Date.now(), area: area.id, name: area.name, devices: n, scans }, 15000).catch(() => null)
           }
-          this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Done', primary: true, onClick: () => this.list() }))
+          this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Done'), primary: true, onClick: () => this.list() }))
         } finally {
           this.busy = false
           this.keepAwake(false)
@@ -155,24 +158,24 @@ Page(
         if (this.busy) return
         this.busy = true
         clear(this.widgets)
-        setText(this.msgW, 'Listening…')
+        setText(this.msgW, t('Listening…'))
         try {
-          const r = await detectRoom((m, p, t) => ask(this, m, p, t))
+          const r = await detectRoom((m, p, ms) => ask(this, m, p, ms))
           if (!this.alive) return
           const known = rooms()
           const others = (r.ranked || []).map((x) => `${(known[x.id] && known[x.id].name) || x.id}: ${x.score}`).join('\n')
           setText(
             this.msgW,
             r.room
-              ? `You're in ${r.room.name}.${others ? `\n\n${others}` : ''}`
+              ? `${t("You're in {room}.", { room: r.room.name })}${others ? `\n\n${others}` : ''}`
               : r.source === null
-                ? 'No rooms calibrated yet.'
-                : `Not sure which room.${others ? `\n\n${others}` : ''}`,
+                ? t('No rooms calibrated yet.')
+                : `${t('Not sure which room.')}${others ? `\n\n${others}` : ''}`,
           )
           ask(this, METHOD.PROBE_LOG, { test: 'where', at: Date.now(), room: r.room, source: r.source, ranked: r.ranked }, 15000).catch(() => null)
         } finally {
           this.busy = false
-          if (this.alive) this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: 'Back', onClick: () => this.list() }))
+          if (this.alive) this.add(button({ x: 140, w: 200, y: 394, h: 52, size: SIZE.body, label: t('Back'), onClick: () => this.list() }))
         }
       },
 

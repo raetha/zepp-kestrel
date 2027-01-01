@@ -46,7 +46,7 @@ export const SEPARATION = 1.5 // a gesture must be this many times ordinary move
  */
 export function calibrateGesture(gestures, movement) {
   const out = { ok: false, gyro: null, jolt: null, reason: null }
-  if (gestures.length < 3) return { ...out, reason: 'too few gestures' }
+  if (gestures.length < 3) return { ...out, reason: /* t */ 'too few gestures' }
   for (const ch of ['gyro', 'jolt']) {
     const peaks = gestures.map((g) => g[ch]).filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => a - b)
     if (peaks.length < 3) continue
@@ -57,7 +57,7 @@ export function calibrateGesture(gestures, movement) {
     out[ch] = Math.round(Math.min(LIMITS[ch].max, Math.max(LIMITS[ch].min, t)))
   }
   out.ok = out.gyro !== null || out.jolt !== null
-  if (!out.ok) out.reason = 'the gesture is too close to ordinary movement'
+  if (!out.ok) out.reason = /* t */ 'the gesture is too close to ordinary movement'
   return out
 }
 

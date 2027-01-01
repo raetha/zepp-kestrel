@@ -1,11 +1,11 @@
 // Narrowing a long device list to one Home Assistant area, for picking a
 // device on a small screen. Targets carry area_id.
 
-export const ALL = { id: '__all', name: 'All devices' }
-export const NONE = { id: '__none', name: 'No area' }
+export const ALL = { id: '__all', name: /* t */ 'All devices' }
+export const NONE = { id: '__none', name: /* t */ 'No area' }
 // Scenes, scripts and buttons: they run rather than toggle, so they make good
 // "virtual spots" (paint the sofa as the movie scene), wherever their area is.
-export const ACTIONS = { id: '__actions', name: 'Scenes & more' }
+export const ACTIONS = { id: '__actions', name: /* t */ 'Scenes & more' }
 export const ACTION_DOMAINS = ['scene', 'script', 'button', 'input_button']
 const isAction = (t) => ACTION_DOMAINS.includes(String(t.id).split('.')[0])
 

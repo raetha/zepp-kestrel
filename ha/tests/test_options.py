@@ -107,7 +107,7 @@ async def test_empty_thresholds_forget_the_current_gestures_calibration(hass, se
     watches = setup_entry.runtime_data
     await watches.async_update_settings(watch["id"], {"gesture": {"kind": "snap", "calibrations": {"snap": {"jolt": 193}, "flick": {"gyro": 900}}}})
     result = await _step(hass, await _watch_menu(hass, setup_entry), {"next_step_id": "settings"})
-    assert result["description_placeholders"] == {"kind": "snap"}
+    assert result["description_placeholders"] == {"kind": "Finger snap"}
     result = await _step(hass, result, {"gesture_enabled": True, "gesture_kind": "snap", "room_source": "watch", "dwell_enabled": False, "dwell_seconds": 3})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert watches.synced(watch["id"])["settings"]["gesture"]["calibrations"] == {"flick": {"gyro": 900.0, "jolt": None}}

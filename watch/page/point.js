@@ -50,6 +50,7 @@ import { dimStep, volumeStep } from '../lib/dim.js'
 import { isTap } from '../lib/touch.js'
 import { angleDiff } from '../lib/circular.js'
 import { learnSpot, clearMatch, adaptFingerprint, LEARN } from '../lib/learn.js'
+import { t, message } from './texts.js'
 import { METHOD, nextSeq } from '../lib/protocol.js'
 import * as haptics from './haptics.js'
 
@@ -90,7 +91,30 @@ const GESTURE_COOLDOWN_MS = 3000 // after a trigger, gestures are ignored this l
 const AWAKE_EVERY_MS = 5000 // renew it at most this often
 // Toggling these again undoes a wrong trigger. Scenes, scripts and buttons can't be undone.
 const REVERSIBLE = ['light', 'switch', 'fan', 'input_boolean', 'media_player', 'cover']
-const VERB = { flick: 'flick', snap: 'snap', tap: 'tap' }
+// What to do, by the gesture that's on (press: none is)
+const TRIGGER = {
+  press: /* t */ 'Press to trigger',
+  flick: /* t */ 'Press or flick to trigger',
+  snap: /* t */ 'Press or snap to trigger',
+  tap: /* t */ 'Press or tap to trigger',
+}
+const LOCKED = {
+  press: /* t */ 'Locked: press',
+  flick: /* t */ 'Locked: press or flick',
+  snap: /* t */ 'Locked: press or snap',
+  tap: /* t */ 'Locked: press or tap',
+}
+const CALIBRATE = {
+  flick: /* t */ 'Calibrate your flick: More → Gesture',
+  snap: /* t */ 'Calibrate your snap: More → Gesture',
+  tap: /* t */ 'Calibrate your tap: More → Gesture',
+}
+// Home Assistant's states for what's been triggered; any other is shown as it came
+const STATES = [
+  /* t */ 'on', /* t */ 'off', /* t */ 'open', /* t */ 'closed', /* t */ 'opening', /* t */ 'closing',
+  /* t */ 'locked', /* t */ 'unlocked', /* t */ 'locking', /* t */ 'unlocking', /* t */ 'jammed',
+  /* t */ 'playing', /* t */ 'paused', /* t */ 'idle', /* t */ 'standby', /* t */ 'unavailable', /* t */ 'unknown',
+]
 
 const domainOf = (id) => String(id).split('.')[0]
 
@@ -178,12 +202,12 @@ Page(
         if (this.topW) {
           // a "?" when the room matched only just (other rooms' devices still count, at half)
           const where = this.room ? `${fit(this.room.name, 14)}${this.room.sure ? '' : '?'} · ` : ''
-          setText(this.topW, `${where}${this.devices.length} painted`)
+          setText(this.topW, `${where}${t('{n} painted', { n: this.devices.length })}`)
         }
       },
 
       async checkRoom() {
-        const r = await detectRoom((m, p, t) => ask(this, m, p, t)).catch(() => null)
+        const r = await detectRoom((m, p, ms) => ask(this, m, p, ms)).catch(() => null)
         if (!this.alive || !r) return
         const sure = !!r.room && (r.source === 'sensor' || clearMatch(r.ranked))
         const changed = (r.room && r.room.id) !== (this.room && this.room.id) || sure !== !!(this.room && this.room.sure)
@@ -201,28 +225,28 @@ Page(
       hint(state) {
         if (this.dwell && state === STATE.LOCKED) {
           const spent = this.last.best && this.dwell.spent === this.last.best.id
-          return spent ? 'Aim away to repeat' : 'Hold to trigger'
+          return spent ? t('Aim away to repeat') : t('Hold to trigger')
         }
-        if (this.needsCalibration && !this.dwell && state === STATE.RESTING) return `Calibrate your ${this.gestureKind}: More → Gesture`
-        if (state === STATE.RESTING) return 'Hold your arm out, still'
-        if (state === STATE.AIMING) return 'Aiming…'
-        const how = this.detector ? `Press or ${VERB[this.gestureKind] || 'gesture'}` : 'Press'
+        if (this.needsCalibration && !this.dwell && state === STATE.RESTING) return t(CALIBRATE[this.gestureKind] || CALIBRATE.flick)
+        if (state === STATE.RESTING) return t('Hold your arm out, still')
+        if (state === STATE.AIMING) return t('Aiming…')
+        const how = (this.detector && TRIGGER[this.gestureKind] && this.gestureKind) || 'press'
         const best = this.last.best && this.byId[this.last.best.id]
-        const twist = this.dimKind(best) === 'volume' ? ' · twist: volume' : this.dimKind(best) ? ' · twist to dim' : ''
-        return state === STATE.LOCKED ? `Locked: ${how.toLowerCase()}${twist}` : `${how} to trigger`
+        const twist = this.dimKind(best) === 'volume' ? ` · ${t('twist: volume')}` : this.dimKind(best) ? ` · ${t('twist to dim')}` : ''
+        return state === STATE.LOCKED ? `${t(LOCKED[how])}${twist}` : t(TRIGGER[how])
       },
 
       build() {
         if (!this.allDevices.length) {
-          text({ y: 34, h: 44, size: SIZE.title, value: 'Point' })
-          text({ x: 60, y: 120, w: 360, h: 200, value: 'Nothing painted yet. Go back and choose Paint a device.' })
+          text({ y: 34, h: 44, size: SIZE.title, value: t('Point') })
+          text({ x: 60, y: 120, w: 360, h: 200, value: t('Nothing painted yet. Go back and choose Paint a device.') })
           return
         }
         // the whole screen: its colour is the state; tap triggers, hold dims
         this.bg = rect({ color: LOOK[STATE.RESTING][0] })
         this.topW = text({ x: 90, y: 36, w: 300, h: 36, size: 26, value: '' })
         this.nameW = text({ x: 40, y: 96, w: 400, h: 144, size: 46, value: '' })
-        this.hintW = text({ x: 50, y: 262, w: 380, h: 84, size: 30, value: this.hint(STATE.RESTING) })
+        this.hintW = text({ x: 50, y: 242, w: 380, h: 128, size: 30, value: this.hint(STATE.RESTING) }) // room for three lines, for longer languages
         this.resultW = text({ x: 60, y: 370, w: 360, h: 84, size: 30, value: '' })
         this.texts = [this.topW, this.nameW, this.hintW, this.resultW]
         this.applyRoom()
@@ -249,16 +273,16 @@ Page(
         }
         this.aim = startAim((a) => this.onAim(a), {
           yaw: !!this.detailed,
-          onGyro: (t, dps) => {
-            if (dps > 2 * TWIST_MAX_DPS) this.fastAt = t // a flick under way isn't a twist
-            return this.detector && this.detector.gyroUpdate(t, dps) && this.onGesture(t)
+          onGyro: (at, dps) => {
+            if (dps > 2 * TWIST_MAX_DPS) this.fastAt = at // a flick under way isn't a twist
+            return this.detector && this.detector.gyroUpdate(at, dps) && this.onGesture(at)
           },
-          onAccel: (t, a) => this.detector && this.detector.accelUpdate(t, a) && this.onGesture(t),
+          onAccel: (at, a) => this.detector && this.detector.accelUpdate(at, a) && this.onGesture(at),
         })
         if (this.detailed) note('battery', { page: 'point', at: 'open', level: batteryLevel() }) // drain per minute of pointing (tools/replay.mjs)
         // opened straight from launch (Open on Point): the quiet sync Home would have done
         if (firstSyncOfRun()) {
-          sync((m, p, t) => ask(this, m, p, t), null, { full: false })
+          sync((m, p, ms) => ask(this, m, p, ms), null, { full: false })
             .then((r) => this.alive && r && r.ok && this.loadDevices())
             .catch(() => null)
         }
@@ -310,8 +334,8 @@ Page(
         this.last = r
         if (!this.flashing) this.look(r.state)
         setText(this.nameW, r.best ? fit(this.byId[r.best.id].name, 24) : '')
-        const hint = this.dwellShown !== null && this.dwellShown !== undefined ? `Hold… ${this.dwellShown}` : this.hint(r.state)
-        setText(this.hintW, a.calibrated ? hint : a.noCompass ? 'This watch has no compass' : 'Compass: turn the watch in a circle')
+        const hint = this.dwellShown !== null && this.dwellShown !== undefined ? t('Hold… {n}', { n: this.dwellShown }) : this.hint(r.state)
+        setText(this.hintW, a.calibrated ? hint : a.noCompass ? t('This watch has no compass') : t('Compass: turn the watch in a circle'))
         // one buzz per device found: not again when the lock flickers off and back on the same device
         if (r.state === STATE.LOCKED && r.best && r.best.id !== this.buzzedFor) {
           this.buzzedFor = r.best.id
@@ -385,7 +409,7 @@ Page(
           this.dwellShown = null
           setText(this.hintW, '')
           if (domainOf(d.fire) === 'lock') {
-            setText(this.hintW, 'Locks need a press')
+            setText(this.hintW, t('Locks need a press'))
             return false
           }
           this.last = r
@@ -396,16 +420,16 @@ Page(
         const left = d.id && d.progress > 0 ? Math.ceil((1 - d.progress) * this.dwell.o.ms / 1000) : null
         if (left !== this.dwellShown) {
           this.dwellShown = left
-          if (left !== null && domainOf(d.id) !== 'lock') setText(this.hintW, `Hold… ${left}`)
+          if (left !== null && domainOf(d.id) !== 'lock') setText(this.hintW, t('Hold… {n}', { n: left }))
           else if (left === null && this.last.state) setText(this.hintW, this.hint(this.last.state))
         }
         return false
       },
 
       // A gesture moves the arm, so act on what the aim had in mind just before it.
-      onGesture(t) {
+      onGesture(now) {
         if (this.dim) return
-        const at = this.detector.startedAt || t
+        const at = this.detector.startedAt || now
         const cands = this.history.filter((h) => h.state === STATE.CANDIDATE || h.state === STATE.LOCKED).map((h) => ({ t: h.t, id: h.best }))
         const id = candidateAt(cands, at)
         if (!id) return // a gesture with nothing in mind is just movement
@@ -467,9 +491,10 @@ Page(
       },
 
       dimHint(step) {
-        const what = this.dim.kind === 'volume' ? 'volume' : ''
-        if (!step) return this.dim.kind === 'volume' ? 'Twist: thumb up louder' : 'Twist: thumb up brighter'
-        return `${step > 0 ? '+' : ''}${step}%${what ? ` ${what}` : ''}`
+        const volume = this.dim.kind === 'volume'
+        if (!step) return volume ? t('Twist: thumb up louder') : t('Twist: thumb up brighter')
+        const change = `${step > 0 ? '+' : ''}${step}%`
+        return volume ? t('{change} volume', { change }) : change
       },
 
       onDim(a) {
@@ -512,7 +537,7 @@ Page(
           if (!best || (state !== STATE.CANDIDATE && state !== STATE.LOCKED)) {
             haptics.failed()
             this.flash('failed')
-            setText(this.resultW, 'Point at a painted device first')
+            setText(this.resultW, t('Point at a painted device first'))
             return
           }
           id = best.id
@@ -535,7 +560,7 @@ Page(
         this.firedAt = Date.now()
         this.twistLock = null
         setText(this.nameW, fit(d.name, 24))
-        setText(this.resultW, action === 'dim' || action === 'volume' ? `${ctx.value > 0 ? '+' : ''}${ctx.value}%: sending…` : 'Sending…')
+        setText(this.resultW, action === 'dim' || action === 'volume' ? t('{change}: sending…', { change: `${ctx.value > 0 ? '+' : ''}${ctx.value}%` }) : t('Sending…'))
         const t0 = Date.now()
         const room = this.room ? this.room.id : null
         ask(this, METHOD.FIRE, { seq: nextSeq(), target: id, action, value: ctx.value, confirmed, via: ctx.via, room }, 10000)
@@ -547,15 +572,16 @@ Page(
               haptics.done()
               this.flash('done')
               // pending: a slow device (a lock, a cloud light) is still at it
-              let shown = r.pending ? 'sent' : r.brightness !== undefined && r.state === 'on' ? `${r.brightness}%` : r.state || 'done'
-              if (r.volume !== undefined) shown = `volume ${r.volume}%${r.limited ? ' (limit)' : ''}`
+              const state = STATES.includes(r.state) ? t(r.state) : r.state
+              let shown = r.pending ? t('sent') : r.brightness !== undefined && r.state === 'on' ? `${r.brightness}%` : state || t('done')
+              if (r.volume !== undefined) shown = r.limited ? t('volume {n}% (limit)', { n: r.volume }) : t('volume {n}%', { n: r.volume })
               setText(this.resultW, `${fit(d.name, 18)}: ${shown}`)
               if (ctx.runnerUp && ctx.runnerUp !== id && !ctx.correcting && action === 'toggle') this.offerCorrection(id, ctx)
               if (action === 'toggle' && !ctx.correcting) this.learnLater(id, ctx)
             } else {
               haptics.failed()
               this.flash('failed')
-              setText(this.resultW, fit((r && r.error) || 'Failed', 40, 0))
+              setText(this.resultW, fit(r && r.error ? message(r.error) : t('Failed'), 40, 0))
             }
             this.record(id, ctx, r, Date.now() - t0)
           })
@@ -564,7 +590,7 @@ Page(
             if (!this.alive) return
             haptics.failed()
             this.flash('failed')
-            setText(this.resultW, 'Phone not reachable')
+            setText(this.resultW, t('Phone not reachable'))
           })
       },
 
@@ -586,7 +612,7 @@ Page(
           const next = learnSpot(paints(), id, at, room)
           if (!next) return
           setPaint(id, next)
-          syncSoon((m, p, t) => ask(this, m, p, t), 'paints')
+          syncSoon((m, p, ms) => ask(this, m, p, ms), 'paints')
           this.loadDevices()
         }, CORRECT_MS + 500)
       },
@@ -601,7 +627,7 @@ Page(
         if (!known || !known.fingerprint) return
         this.roomLearnedAt[r.room.id] = now
         setRoom(r.room.id, { ...known, fingerprint: adaptFingerprint(known.fingerprint, r.scan) })
-        syncSoon((m, p, t) => ask(this, m, p, t), 'rooms')
+        syncSoon((m, p, ms) => ask(this, m, p, ms), 'rooms')
       },
 
       // ------------------------------------------------------------ corrections
@@ -614,7 +640,7 @@ Page(
           y: 330,
           h: 56,
           size: SIZE.small,
-          label: `Not it? ${fit(other.name, 13)}`,
+          label: t('Not it? {device}', { device: fit(other.name, 13) }),
           onClick: () => this.correct(firedId, ctx),
         })
         this.correctTimer = setTimeout(() => this.clearCorrection(), CORRECT_MS)
@@ -640,7 +666,7 @@ Page(
           const spot = correctionSpot(ctx.at.heading, ctx.at.pitch)
           if (spot && this.room) spot.room = this.room.id
           setPaint(rightId, addCorrection(paints()[rightId], spot))
-          syncSoon((m, p, t) => ask(this, m, p, t), 'paints')
+          syncSoon((m, p, ms) => ask(this, m, p, ms), 'paints')
           this.loadDevices()
         }
         this.fire(rightId, false, { ...ctx, correcting: true, correctedFrom: wrongId })
@@ -652,7 +678,7 @@ Page(
         this.confirming = true
         this.look('confirm')
         setText(this.nameW, fit(d.name, 24))
-        setText(this.hintW, 'Confirm?')
+        setText(this.hintW, t('Confirm?'))
         setText(this.resultW, '')
         const done = () => {
           clear(this.widgets)
@@ -660,14 +686,14 @@ Page(
           this.last = { state: null, best: null, runnerUp: null }
         }
         this.widgets.push(
-          button({ x: 90, w: 145, y: 330, h: 58, size: SIZE.body, label: 'Cancel', onClick: done }),
+          button({ x: 90, w: 145, y: 330, h: 58, size: SIZE.body, label: t('Cancel'), onClick: done }),
           button({
             x: 245,
             w: 145,
             y: 330,
             h: 58,
             size: SIZE.body,
-            label: 'Confirm',
+            label: t('Confirm'),
             primary: true,
             onClick: () => {
               done()
@@ -756,7 +782,7 @@ Page(
         clearTimeout(this.holdTimer)
         clearTimeout(this.flashTimer)
         clearTimeout(this.ringTimer)
-        for (const t of Object.values(this.learnTimers || {})) clearTimeout(t)
+        for (const timer of Object.values(this.learnTimers || {})) clearTimeout(timer)
         if (this.aim && this.detailed) note('battery', { page: 'point', at: 'close', level: batteryLevel() })
         clearInterval(this.roomTimer)
         stopScan()

@@ -12,6 +12,7 @@ This is the canonical guide for the repository. Read it before changing anything
 | `watch/lib/` | The app's pure-JS logic, unit-tested in Node: aim maths and the classifier, gestures, rooms from Bluetooth, sync, the watch ↔ phone protocol and the Home Assistant requests (`ha-api.js`), the phone side's transport (`ha-client.js`). No `@zos/*` imports. |
 | `watch/app-side/` | Side service, running in the Zepp phone app: finds Home Assistant, pairs, and relays the watch's requests. Its behaviour is in `lib/side.js` (with `lib/ha-client.js`), tested in Node; `index.js` only hands it to ZML. Keep it minimal ("The phone side doesn't update on an iPhone"). |
 | `watch/setting/` | Settings page in the Zepp phone app (preview and store installs only). |
+| `watch/page/i18n/`, `watch/setting/i18n/` | The watch app's texts, one `.po` file per language, kept in step with the code by `tools/texts.mjs` ([translating.md](translating.md)). |
 | `watch/test/` | `node --test` suites for `watch/lib/`. |
 | `watch/docs/` | Install QR code and emulator screenshots. |
 | `custom_components/kestrel/` | The Home Assistant component (MIT): the watch API (`http.py`), which IPv6 addresses count as home (`home.py`), paired watches and their devices (`watches.py`), targets and service mapping (`targets.py`), config flow, diagnostics, and `quality_scale.yaml` (the status of every quality-scale rule). At the repo root because HACS expects it there. |
@@ -20,7 +21,7 @@ This is the canonical guide for the repository. Read it before changing anything
 | `DRAFT` | Keeps Kestrel from being released until the owner says the first release is ready. |
 | `hacs.json` | HACS metadata for installing the component as a custom repository. |
 | `tools/` | Packaging, release and site helpers, diagnostics replay (`replay.mjs`), `emu_check.sh` (every screen on the emulator), `store/` (the store's images) and `compat/` (a sweep over watch models' emulator images). |
-| `docs/` | This guide, `design.md`, `audits.md`, `backlog.md` and `store.md` (Zepp store submission). |
+| `docs/` | This guide, `translating.md`, `design.md`, `audits.md`, `backlog.md` and `store.md` (Zepp store submission). |
 | `PRIVACY.md` | The privacy statement (README and the Zepp store). |
 | `watch/docs/store/` | The Zepp store listing (`listing.md`), icon and screenshots (`tools/store/`). |
 
@@ -84,7 +85,7 @@ We aim for the [integration quality scale](https://developers.home-assistant.io/
 - Each paired watch is a device (`identifiers={(DOMAIN, watch_id)}`); deleting it unpairs the watch (`async_remove_config_entry_device`), and setup removes devices of watches that are gone.
 - Tests run with HA's deprecation checks, which raise on deprecated APIs (for example `async_get_device` and `DeviceEntry.config_entries`, replaced in 2026 by `async_get_device_by_identifier` and `config_entry_id`). Fix them rather than silencing them.
 - Coverage stays at or above 95% (CI fails below).
-- Strings live in `strings.json`, copied to `translations/en.json` (custom integrations load translations from there).
+- Strings live in `strings.json`, copied to `translations/en.json` (custom integrations load translations from there). That includes what code puts together (list labels, the paint map, the pairing notification): under `common`, read with `async_texts()` in `texts.py`. See [translating.md](translating.md).
 - The manifest's `categories` and `connectivity` are what the Marketplace sorts and filters by ([allowed values](https://contributors.home-assistant.io/core/integrations/categories/)).
 - **The oldest Home Assistant that works is in `hacs.json`** (2026.8: pairing needs its device registry). The tests run on the newest; when using a newer API, run them on the minimum too (a scratch virtual environment with that version of `pytest-homeassistant-custom-component`) and raise it, in the README as well, if they fail.
 - **Answer a watch within two seconds** (`FIRE_ANSWER_WITHIN`): the phone part gives up on an address after 2.5 s, tries the next one, and repeats the command. `run_once()` in `watches.py` makes a repeat join the command it repeats.
@@ -140,7 +141,7 @@ What the emulator can and can't tell you:
 
 ### The emulator on GitHub
 
-Where Zepp's servers can't be reached (most sessions), run the **Emulator check** workflow (`.github/workflows/emulator.yml`) by pushing the commit to check to `try/emulator` (`git push -f origin <branch>:try/emulator`). It runs `tools/emu_check.sh`: every screen with a pretend phone, again with 1000 devices and long names, and with no phone. Each screen is a `SHOT <name> <base64 JPEG>` line in the job log, followed by the firmware's errors; an error fails the run. To sweep other watch models, run it by hand with the `model` input once `main` has the file (from the first release on); until then, give the `model` job a matrix in a commit on `try/emulator` only.
+Where Zepp's servers can't be reached (most sessions), run the **Emulator check** workflow (`.github/workflows/emulator.yml`) by pushing the commit to check to `try/emulator` (`git push -f origin <branch>:try/emulator`). It runs `tools/emu_check.sh`: every screen with a pretend phone, again with 1000 devices and long names, in a made-up longer language and every one Kestrel has, and with no phone. Each screen is a `SHOT <name> <base64 JPEG>` line in the job log, followed by the firmware's errors; an error fails the run. To sweep other watch models, run it by hand with the `model` input once `main` has the file (from the first release on); until then, give the `model` job a matrix in a commit on `try/emulator` only.
 
 ## Branches and releases
 
