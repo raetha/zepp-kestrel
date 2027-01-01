@@ -27,6 +27,7 @@ The repository, its GitHub settings and every rule in the skill's current versio
 - **The same as the others:** the `main` ruleset (active, on the default branch: squash only, `CI passed`, CodeQL, code quality), `dev`'s protection (force pushes allowed, deletion not), squash merging with branches deleted, private vulnerability reporting, secret scanning with push protection, Dependabot's security updates, CodeQL's default setup. Not readable from a session: whether Actions' own settings and the Pages environment are right, but a renewal started from `main` built `dev`, uploaded the preview and deployed the page.
 - **Fixed:** sync-dev resets `dev` with a lease, so work pushed meanwhile stops it instead of being lost; CI runs `npm audit`; the settings list names the Security page.
 - **`main` has more than HoardStuff's**, until the first release: what the Marketplace needs, `renew.yml` with a small `build.yml` (the preview code expires, and GitHub runs schedules from the default branch), and an empty `watch/app.js`, without which the JavaScript half of code scanning fails there.
+- **Open:** GitHub took JavaScript out of the code scan before that file was merged, so `dev`'s watch app isn't scanned on GitHub until it's ticked again. Run CodeQL by hand until then.
 - **Kept, from the owner's decision of 2026-12-31:** a manual run refreshes only the watch app, and publishes the integration only when it changed.
 
 ## 2027-01-01: ZML 0.0.50
