@@ -3,6 +3,7 @@
 
 import { BasePage } from '@zeppos/zml/base-page'
 import { tracked, previousRuns, forgetPreviousRuns, noteLaunch, appVersion, builds } from './trail.js'
+import { getText } from '@zos/i18n'
 import { push } from '@zos/router'
 import { text, setText, setLabel, button, clear, ask, phoneMismatch, phoneTooOld, PHONE_MISMATCH, COLOR, SIZE } from './ui.js'
 import { t, message } from './texts.js'
@@ -13,6 +14,7 @@ import { sync, firstSyncOfRun, firstOpenOfRun } from './sync.js'
 
 // Before the page's own 'open' entry, so a run's trail starts with its launch.
 noteLaunch()
+console.log('I18NPROBE', JSON.stringify([getText('Definitely missing'), getText('Done'), getText('Use an earlier setup?\n(devices painted)'), getText(PHONE_MISMATCH)]), typeof getText('Definitely missing'))
 
 Page(
   BasePage(

@@ -23,6 +23,7 @@ tap() { emu tap "$1" "$2"; sleep "$3"; }
 back() { emu swipe 5 240 300 240; sleep 2; }
 errors=0
 finish() {
+  grep -a I18NPROBE tools/.emu/serial.log | head -3 || true
   # ZML's startup line comes with every launch and stops nothing (docs/development.md)
   local found
   found=$(grep -aE 'Mini Program Error|PERMISSION DENIED|TypeError|ReferenceError|configASSERT' tools/.emu/serial.log | grep -av "cannot set property 'exports' of undefined" | sort | uniq -c || true)
