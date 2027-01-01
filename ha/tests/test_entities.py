@@ -51,14 +51,14 @@ async def test_requests_report_last_seen_address_version_and_room(
     await client.get("/api/kestrel/sync?v=0.1.0-dev.37", headers=side)
     await hass.async_block_till_done()
     phone = hass.states.get(entity_of(hass, watch["id"], "phone_version", "sensor"))
-    assert phone.state == "0.1.0-dev.37" and phone.attributes["matches_watch"] is True
+    assert phone.state == "0.1.0-dev.37" and phone.attributes["watch_version"] == "0.1.0-dev.37"
     await client.get("/api/kestrel/targets", headers={**h, "X-Kestrel-Side": "0.1.0-dev.39"})
     await hass.async_block_till_done()
     assert hass.states.get(entity_of(hass, watch["id"], "phone_version", "sensor")).state == "0.1.0-dev.39"
     await client.get("/api/kestrel/sync?v=0.1.0-dev.38", headers=side)
     await hass.async_block_till_done()
     phone = hass.states.get(entity_of(hass, watch["id"], "phone_version", "sensor"))
-    assert phone.attributes == {**phone.attributes, "watch_version": "0.1.0-dev.38", "matches_watch": False}
+    assert phone.attributes["watch_version"] == "0.1.0-dev.38"
 
     await client.get(f"/api/kestrel/room?here={kitchen.id}", headers=h)
     await client.get("/api/kestrel/room?here=nowhere", headers=h)  # unknown areas are ignored

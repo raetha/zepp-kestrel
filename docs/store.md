@@ -16,6 +16,8 @@ What's in place, what's left, and where the store-facing text is. Zepp's own gui
 
 ## Left to do at the first release
 
+Not before the iPhone Zepp app updates Kestrel's phone part together with the watch app: the first release waits for that (`docs/development.md` → "The first release").
+
 1. **Release** the watch app and the Home Assistant integration together (`docs/development.md` → "The first release"). The store listing points people to the integration, so it must be on GitHub first. Everything from here on happens in the owner's Zepp Console, by the owner.
 2. **Supported devices:** the Console detects them from the `.zab`. Untick the watches on Zepp OS 3.x (Falcon, Cheetah round and square, Cheetah Pro, T-Rex Ultra, Active) and the Active Edge: the README's table lists them as not supported. Kestrel also needs a compass: leave a model out if its specifications say it has none.
 3. **Screenshots of a square watch.** The four in `watch/docs/store/` are round, and Zepp's rules want some for each screen shape the package covers (three or more is their advice). Take them on a square emulator image (the Bip 6) with the steps above and `zepp-devkit store-images --shape square`, or leave the square watches out of the listing.
