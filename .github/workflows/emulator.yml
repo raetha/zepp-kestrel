@@ -6,7 +6,7 @@ name: Emulator check
 
 on:
   push:
-    branches: [try/emulator]
+    branches: [try/simulator-2.1.4]
   workflow_dispatch:
     inputs:
       model:
@@ -22,6 +22,8 @@ concurrency:
 
 env:
   NODE_OPTIONS: --no-deprecation
+  # one-off: Zepp's simulator 2.1.4 instead of the devkit's 2.1.2
+  ZEPP_SIM_DEB: https://upload-cdn.zepp.com/zepp-applet-and-wechat-applet/20261229/simulator_2.1.4_linux_amd64.deb
 
 jobs:
   screens:
@@ -53,7 +55,10 @@ jobs:
         run: bash tools/emu_check.sh
 
   model:
-    if: inputs.model != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [Bip 6, Bip Max, T-Rex Ultra 2, Active 3 Premium, Active Max, T-Rex 3 Pro (44mm), Active 2, Active 2 Square, T-Rex 3, Balance, Balance2]
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     permissions:
@@ -80,7 +85,7 @@ jobs:
 
       - name: Sweep the model and print its screens
         env:
-          MODEL: ${{ inputs.model }}
+          MODEL: ${{ matrix.model }}
         run: |
           zepp-devkit emu setup
           python3 tools/compat/make_variant.py
